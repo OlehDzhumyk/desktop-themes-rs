@@ -309,13 +309,14 @@ pointer, and each row's accessible name carries its group.
 ## Desktop shell outside GNOME
 
 Status: **partial** (first version, Windows 11 layout). `desk-shell` draws a taskbar, a Start/Search
-flyout, quick settings and clipboard history flyouts, a system tray and notifications as `wlr-layer-shell` surfaces on labwc, niri, sway, KWin or COSMIC, without GNOME Shell
+flyout, quick settings and clipboard history flyouts, an emoji panel, an on-screen display, a system
+tray and notifications as `wlr-layer-shell` surfaces on labwc, niri, sway, KWin or COSMIC, without GNOME Shell
 ([ADR 0012](adr/0012-wayland-layer-shell-desk-shell.md)).
 
 | | |
 |---|---|
 | Start | from the compositor's autostart: `desk-shell` (one instance per session); `desk-shell --windowed` previews it as normal windows (GNOME, no `libgtk4-layer-shell.so.0`) |
-| Taskbar | 48 px at the bottom, exclusive zone; centre: Start, Search pill, pinned apps (file manager, terminal, default browser, settings hub, text editor; missing ones are skipped); right: clipboard history button, quick settings pill (shows the output volume), clock and date (calendar on click) |
+| Taskbar | 48 px at the bottom, exclusive zone; centre: Start, Search pill, running windows and pinned apps (file manager, terminal, default browser, settings hub, text editor; missing ones are skipped); right: system tray, clipboard history button, quick settings pill (shows the output volume), clock and date (calendar and notification history on click); one bar per monitor |
 | Start/Search | `desk-shell --toggle-start` (bind it to `Super`), the Start button or the Search pill; empty field: 4 × 3 pinned grid and a footer (user, Settings, Lock, Power menu); typing: `desk-search` results with the query language above; `↑`/`↓` move, `Enter` opens, `Esc` clears the field, then closes; a click outside closes |
 | Quick settings | `desk-shell --toggle-quick-settings` (Win+A on labwc) or the tray pill; bottom-right, 12 px above the bar; tiles: dark mode (deskd `Appearance`), do not disturb (deskd `Focus`, mode `dnd`), private clipboard (deskd `Clipboard`), screenshot (XDG portal, then the editor), settings hub; sound (deskd `Mixer`): default output volume and mute, a volume mixer row per application that plays sound; without deskd the toggles are insensitive and the sound section says so; `Esc` or a click outside closes |
 | Clipboard history | `desk-shell --toggle-clipboard` (Win+V on labwc) or the taskbar button; bottom-right; the 25 most recent items of deskd (`Clipboard.List`), pinned ones with a badge; click or `Enter` copies an item into the session clipboard and closes; pin/unpin, delete, "Clear all" (keeps pinned items); a banner when the private mode is on; `Esc` or a click outside closes |
