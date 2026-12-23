@@ -74,13 +74,14 @@ gopt="([[:space:]]+(-[Cc][[:space:]]+([^[:space:]]*\"[^\"]*\"|[^[:space:]]+)|--(
 re_push="${lead}git${gopt}[[:space:]]+push([[:space:]]|\$)"
 # a push handed to another shell as a string
 re_wrap="${lead}((bash|sh|zsh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c|eval|ssh)[[:space:]].*git[[:space:]].*push"
+re_wrapgh="${lead}((bash|sh|zsh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c|eval|ssh)[[:space:]].*gh[[:space:]]+(release[[:space:]]+(create|delete|edit|upload)|pr[[:space:]]+merge[[:space:]].*(--admin|--delete-branch|--auto|[[:space:]]-d))"
 opt='([[:space:]]+(-u|--set-upstream|-q|--quiet|--dry-run))*'
 ref='(feat|fix|chore|docs|build|ci|daily|task)/[A-Za-z0-9._/-]+'
 re_ok="^[[:space:]]*(GIT_TERMINAL_PROMPT=0[[:space:]]+)?git[[:space:]]+push${opt}[[:space:]]+origin${opt}([[:space:]]+(${ref}|\"${ref}\"|${q}${ref}${q}))+[[:space:]]*\$"
 gh="${lead}gh([[:space:]]+(-R|--repo)[[:space:]]+[^[:space:]]+)?"
 repo='([[:space:]]+(-R|--repo)[[:space:]]+[^[:space:]]+)?'
 re_release="${gh}[[:space:]]+release${repo}[[:space:]]+(create|delete|delete-asset|edit|upload)"
-re_merge="${gh}[[:space:]]+pr${repo}[[:space:]]+merge([[:space:]].*)?[[:space:]](--admin|--delete-branch|--auto|-[a-z]*d[a-z]*)([[:space:]=]|\$)"
+re_merge="${gh}[[:space:]]+pr${repo}[[:space:]]+merge([[:space:]].*)?[[:space:]](--admin|--delete-branch|--auto|-[a-z]*d[a-z]*)([[:space:]=\"${q}]|\$)"
 re_api="${gh}[[:space:]]+api[[:space:]].*(git/refs|/releases)"
 re_write='[[:space:]](-X|--method|-f|-F|--field|--raw-field|--input)'
 # join continued lines, drop redirections, then one command per line
@@ -88,8 +89,8 @@ plain=${cmd//\\$'\n'/ }
 plain=$(printf '%s\n' "$plain" | sed -E 's/[0-9]*>&[0-9]+//g; s/(&|[0-9]*)>>?[[:space:]]*[^[:space:];&|()]+//g' | tr ';&|()' '\n\n\n\n\n')
 pushes=0
 while IFS= read -r seg; do
-  if [[ $seg =~ $re_wrap ]]; then
-    block "do not hand git push to another shell; run it directly."
+  if [[ $seg =~ $re_wrap ]] || [[ $seg =~ $re_wrapgh ]]; then
+    block "do not hand git push or owner-only gh actions to another shell; run them directly."
   fi
   if [[ $seg =~ $re_push ]]; then
     pushes=1

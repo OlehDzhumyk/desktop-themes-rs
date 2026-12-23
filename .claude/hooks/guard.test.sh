@@ -100,6 +100,12 @@ t 0 "git push origin 'chore/x'"
 t 0 'GIT_TERMINAL_PROMPT=0 git push origin chore/x'
 t 0 'gh api repos/o/r/git/refs | cut -d/ -f3'
 t 0 'ssh host "git status"'
+t 2 'bash -lc "gh release create v1.0.0 --generate-notes"'
+t 2 "bash -c 'gh release create v1'"
+t 2 'bash -lc "gh pr merge 5 --squash --delete-branch"'
+t 2 "bash -lc 'gh pr merge 5 --admin'"
+t 2 'bash -lc "cd /x && gh pr merge 5 --squash --delete-branch"'
+t 0 'bash -lc "gh pr view 5"'
 if [ -d "$CLAUDE_PROJECT_DIR/themes/macos-glass" ]; then
   t 2 'tools/headless/run.sh themes apply macos-glass'
   t 0 'tools/headless/run.sh themes apply macos-glass --yes'
