@@ -64,37 +64,45 @@ if [ $isolated = 0 ]; then
   fi
 fi
 
-# 3. git push: only explicit work branches to origin, from this directory. Every line and every
-# command of a list is checked alone, also behind a shell keyword or a prefix command.
-kw='((then|do|else|elif|if|while|nohup|xargs|[{]|!|timeout[[:space:]]+[^[:space:]]+)[[:space:]]+)*'
-gopt='([[:space:]]+(-[Cc][[:space:]]+("[^"]*"|[^[:space:]]+)|--[a-z-]+(=[^[:space:]]+|[[:space:]]+[^-[:space:]][^[:space:]]*)?|-[A-Za-z]))*'
-re_push="^[[:space:]]*${kw}${pre}${kw}([^[:space:]]*/)?git${gopt}[[:space:]]+push([[:space:]]|\$)"
+# 3. git push and owner-only gh actions. Every line and every command of a list is checked alone,
+# also behind a shell keyword or a prefix command.
+q="'"
+kw='((then|do|else|elif|if|while|nohup|xargs|[{]|!|timeout([[:space:]]+-[a-zA-Z]+[[:space:]]+[^[:space:]]+)*[[:space:]]+[^[:space:]]+)[[:space:]]+)*'
+val="(\"[^\"]*\"|${q}[^${q}]*${q}|[^[:space:]\"${q}]*)"
+lead="^[[:space:]]*${kw}((sudo|env|command|exec|time)([[:space:]]+-u[[:space:]]+[^[:space:]]+|[[:space:]]+-[a-zA-Z]+)*[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=${val}[[:space:]]+)*${kw}([^[:space:]]*/)?"
+gopt="([[:space:]]+(-[Cc][[:space:]]+([^[:space:]]*\"[^\"]*\"|[^[:space:]]+)|--(git-dir|work-tree|namespace)[[:space:]]+[^[:space:]]+|--[a-z-]+(=[^[:space:]]+)?|-[A-Za-z]))*"
+re_push="${lead}git${gopt}[[:space:]]+push([[:space:]]|\$)"
+# a push handed to another shell as a string
+re_wrap="${lead}((bash|sh|zsh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c|eval|ssh)[[:space:]].*git[[:space:]].*push"
 opt='([[:space:]]+(-u|--set-upstream|-q|--quiet|--dry-run))*'
 ref='(feat|fix|chore|docs|build|ci|daily|task)/[A-Za-z0-9._/-]+'
-re_ok="^[[:space:]]*git[[:space:]]+push${opt}[[:space:]]+origin${opt}([[:space:]]+(${ref}|\"${ref}\"))+[[:space:]]*\$"
+re_ok="^[[:space:]]*(GIT_TERMINAL_PROMPT=0[[:space:]]+)?git[[:space:]]+push${opt}[[:space:]]+origin${opt}([[:space:]]+(${ref}|\"${ref}\"|${q}${ref}${q}))+[[:space:]]*\$"
+gh="${lead}gh([[:space:]]+(-R|--repo)[[:space:]]+[^[:space:]]+)?"
+repo='([[:space:]]+(-R|--repo)[[:space:]]+[^[:space:]]+)?'
+re_release="${gh}[[:space:]]+release${repo}[[:space:]]+(create|delete|delete-asset|edit|upload)"
+re_merge="${gh}[[:space:]]+pr${repo}[[:space:]]+merge([[:space:]].*)?[[:space:]](--admin|--delete-branch|--auto|-[a-z]*d[a-z]*)([[:space:]=]|\$)"
+re_api="${gh}[[:space:]]+api[[:space:]].*(git/refs|/releases)"
+re_write='[[:space:]](-X|--method|-f|-F|--field|--raw-field|--input)'
 # join continued lines, drop redirections, then one command per line
 plain=${cmd//\\$'\n'/ }
-plain=$(printf '%s\n' "$plain" | sed -E 's/[0-9]*>&[0-9]+//g; s/(&|[0-9]*)>>?[[:space:]]*[^[:space:];&|()]+//g' | tr ';&|()`' '\n\n\n\n\n\n')
+plain=$(printf '%s\n' "$plain" | sed -E 's/[0-9]*>&[0-9]+//g; s/(&|[0-9]*)>>?[[:space:]]*[^[:space:];&|()]+//g' | tr ';&|()' '\n\n\n\n\n')
 pushes=0
 while IFS= read -r seg; do
+  if [[ $seg =~ $re_wrap ]]; then
+    block "do not hand git push to another shell; run it directly."
+  fi
   if [[ $seg =~ $re_push ]]; then
     pushes=1
     if ! [[ $seg =~ $re_ok ]]; then
       block "agents push only work branches: git push [-u] origin feat|fix|chore|docs|build|ci|daily|task/<name>. No main, force, delete, tags, --mirror, --all, -C or other options."
     fi
   fi
+  if [[ $seg =~ $re_release ]] || [[ $seg =~ $re_merge ]] || { [[ $seg =~ $re_api ]] && [[ $seg =~ $re_write ]]; }; then
+    block "releases, ref changes, --admin, --auto and branch deletion on GitHub are for the maintainer."
+  fi
 done <<<"$plain"
 if [ $pushes = 1 ] && [[ $cmd == *OWNER_PUSH=* ]]; then
   block "OWNER_PUSH is for the maintainer only."
-fi
-
-# 3b. gh: what only the maintainer may do on GitHub
-re_release="${cp}${kw}gh[[:space:]]+release[[:space:]]+(create|delete|delete-asset|edit|upload)"
-re_merge="${cp}${kw}gh[[:space:]]+pr[[:space:]]+merge[^;&|]*[[:space:]](--admin|--delete-branch|--auto|-d)([[:space:]=]|\$)"
-re_api="${cp}${kw}gh[[:space:]]+api[^;&|]*git/refs"
-re_write='[[:space:]](-X|--method|-f|-F|--field|--raw-field|--input)'
-if [[ $cmd =~ $re_release ]] || [[ $cmd =~ $re_merge ]] || { [[ $cmd =~ $re_api ]] && [[ $cmd =~ $re_write ]]; }; then
-  block "releases, ref changes, --admin, --auto and branch deletion on GitHub are for the maintainer."
 fi
 
 # 4. experimental themes need --yes
