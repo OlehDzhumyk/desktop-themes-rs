@@ -162,7 +162,7 @@ toolbox create --image localhost/desktop-themes-dev themes-dev
 just check-changed     # while iterating: only what you changed vs origin/main
 just check             # everything CI checks (fmt and clippy have known findings for now)
 just privacy           # personal or machine-specific strings in tracked files
-just install-hooks     # pre-commit: gitleaks, rustfmt of staged files, privacy check
+just install-hooks     # pre-commit + pre-push; pre-commit: gitleaks, rustfmt of staged files, privacy check
 tools/install-dev-tools.sh   # pinned cargo-nextest + ast-grep into ~/.local/bin
 ```
 

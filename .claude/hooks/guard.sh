@@ -7,7 +7,9 @@
 #   * dconf write|reset|load, gsettings set|reset, `themes apply|reset` unless the command is
 #     visibly isolated (tools/headless/run.sh, GSETTINGS_BACKEND=memory, or DCONF_PROFILE /
 #     XDG_CONFIG_HOME pointing into a temp dir); `themes apply --dry-run` is fine
-#   * git push (agents never push)
+#   * git push, except `git push [-u] origin <work-branch>...`; OWNER_PUSH (the maintainer's
+#     override of .githooks/pre-push)
+#   * gh release changes, gh api writes to refs, gh pr merge --admin|--auto|--delete-branch
 #   * `themes apply <experimental theme>` without --yes (ADR 0006)
 # Needs jq or python3 to read the hook JSON; without either it warns and allows.
 set -u
@@ -27,7 +29,7 @@ block() { printf 'BLOCKED by .claude/hooks/guard.sh: %s\n' "$1" >&2; exit 2; }
 
 # A command word: after start, a separator, an opening quote or $( and optional sudo/env/VAR=x.
 sep='(^|[;&|(`"'"'"']|\$\()[[:space:]]*'
-pre='((sudo|env|command|exec|time)[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
+pre='((sudo|env|command|exec|time)([[:space:]]+-u[[:space:]]+[^[:space:]]+)?[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 cp="$sep$pre"
 
 # 1. kill by pattern
@@ -62,10 +64,46 @@ if [ $isolated = 0 ]; then
   fi
 fi
 
-# 3. git push (global options such as -C dir / -c k=v may precede the subcommand)
-re_push="${cp}git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--[a-z-]+(=[^[:space:]]+)?|-[A-Za-z]))*[[:space:]]+push([[:space:]]|\$)"
-if [[ $cmd =~ $re_push ]]; then
-  block "agents never push. Commit locally and hand the branch to the maintainer."
+# 3. git push and owner-only gh actions. Every line and every command of a list is checked alone,
+# also behind a shell keyword or a prefix command.
+q="'"
+kw='((then|do|else|elif|if|while|nohup|xargs|[{]|!|timeout([[:space:]]+-[a-zA-Z]+[[:space:]]+[^[:space:]]+)*[[:space:]]+[^[:space:]]+)[[:space:]]+)*'
+val="(\"[^\"]*\"|${q}[^${q}]*${q}|[^[:space:]\"${q}]*)"
+lead="^[[:space:]]*${kw}((sudo|env|command|exec|time)([[:space:]]+-u[[:space:]]+[^[:space:]]+|[[:space:]]+-[a-zA-Z]+)*[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=${val}[[:space:]]+)*${kw}([^[:space:]]*/)?"
+gopt="([[:space:]]+(-[Cc][[:space:]]+([^[:space:]]*\"[^\"]*\"|[^[:space:]]+)|--(git-dir|work-tree|namespace)[[:space:]]+[^[:space:]]+|--[a-z-]+(=[^[:space:]]+)?|-[A-Za-z]))*"
+re_push="${lead}git${gopt}[[:space:]]+push([[:space:]]|\$)"
+# a push handed to another shell as a string
+re_wrap="${lead}((bash|sh|zsh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c|eval|ssh)[[:space:]].*git[[:space:]].*push"
+re_wrapgh="${lead}((bash|sh|zsh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c|eval|ssh)[[:space:]].*gh[[:space:]]+(release[[:space:]]+(create|delete|edit|upload)|pr[[:space:]]+merge[[:space:]].*(--admin|--delete-branch|--auto|[[:space:]]-d))"
+opt='([[:space:]]+(-u|--set-upstream|-q|--quiet|--dry-run))*'
+ref='(feat|fix|chore|docs|build|ci|daily|task)/[A-Za-z0-9._/-]+'
+re_ok="^[[:space:]]*(GIT_TERMINAL_PROMPT=0[[:space:]]+)?git[[:space:]]+push${opt}[[:space:]]+origin${opt}([[:space:]]+(${ref}|\"${ref}\"|${q}${ref}${q}))+[[:space:]]*\$"
+gh="${lead}gh([[:space:]]+(-R|--repo)[[:space:]]+[^[:space:]]+)?"
+repo='([[:space:]]+(-R|--repo)[[:space:]]+[^[:space:]]+)?'
+re_release="${gh}[[:space:]]+release${repo}[[:space:]]+(create|delete|delete-asset|edit|upload)"
+re_merge="${gh}[[:space:]]+pr${repo}[[:space:]]+merge([[:space:]].*)?[[:space:]](--admin|--delete-branch|--auto|-[a-z]*d[a-z]*)([[:space:]=\"${q}]|\$)"
+re_api="${gh}[[:space:]]+api[[:space:]].*(git/refs|/releases)"
+re_write='[[:space:]](-X|--method|-f|-F|--field|--raw-field|--input)'
+# join continued lines, drop redirections, then one command per line
+plain=${cmd//\\$'\n'/ }
+plain=$(printf '%s\n' "$plain" | sed -E 's/[0-9]*>&[0-9]+//g; s/(&|[0-9]*)>>?[[:space:]]*[^[:space:];&|()]+//g' | tr ';&|()' '\n\n\n\n\n')
+pushes=0
+while IFS= read -r seg; do
+  if [[ $seg =~ $re_wrap ]] || [[ $seg =~ $re_wrapgh ]]; then
+    block "do not hand git push or owner-only gh actions to another shell; run them directly."
+  fi
+  if [[ $seg =~ $re_push ]]; then
+    pushes=1
+    if ! [[ $seg =~ $re_ok ]]; then
+      block "agents push only work branches: git push [-u] origin feat|fix|chore|docs|build|ci|daily|task/<name>. No main, force, delete, tags, --mirror, --all, -C or other options."
+    fi
+  fi
+  if [[ $seg =~ $re_release ]] || [[ $seg =~ $re_merge ]] || { [[ $seg =~ $re_api ]] && [[ $seg =~ $re_write ]]; }; then
+    block "releases, ref changes, --admin, --auto and branch deletion on GitHub are for the maintainer."
+  fi
+done <<<"$plain"
+if [ $pushes = 1 ] && [[ $cmd == *OWNER_PUSH=* ]]; then
+  block "OWNER_PUSH is for the maintainer only."
 fi
 
 # 4. experimental themes need --yes

@@ -18,7 +18,7 @@ A release is a signed tag; the workflow does the rest and leaves a **draft** for
    `Cargo.lock`, `bridge/package.json` and `bridge/static/metadata.json` (also the integer
    `version` GNOME wants), and rolls the changelog. It edits files only.
 3. Read the diff, then `git commit -am "Release X.Y.Z"`, `git tag -s vX.Y.Z -m X.Y.Z`,
-   `git push origin main vX.Y.Z`.
+   `OWNER_PUSH=1 git push origin main vX.Y.Z`.
 4. [`release.yml`](../.github/workflows/release.yml) builds in the pinned Fedora 45 container, writes
    `SHA256SUMS`, attaches a build provenance attestation and creates a draft GitHub release with the
    notes taken from the changelog. It never publishes by itself.
