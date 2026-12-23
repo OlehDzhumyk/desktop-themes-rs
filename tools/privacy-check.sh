@@ -19,13 +19,17 @@
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
+# NUL-separated paths into $files. Not `mapfile`: macOS ships bash 3.2, which does not have it.
+files=()
+read_files() { local f; while IFS= read -r -d '' f; do files+=("$f"); done; }
+
 mode=${1:---all}
 case "$mode" in
-  --all) mapfile -d '' -t files < <(git ls-files -z) ;;
-  --staged) mapfile -d '' -t files < <(git diff --cached --name-only -z --diff-filter=ACMR) ;;
+  --all) read_files < <(git ls-files -z) ;;
+  --staged) read_files < <(git diff --cached --name-only -z --diff-filter=ACMR) ;;
   --diff)
     base=${2:-origin/main}
-    mapfile -d '' -t files < <({ git diff --name-only -z --diff-filter=ACMR "$base"...HEAD
+    read_files < <({ git diff --name-only -z --diff-filter=ACMR "$base"...HEAD
                                  git diff --name-only -z --diff-filter=ACMR HEAD
                                  git ls-files -z --others --exclude-standard; } | sort -zu) ;;
   -*) echo "usage: $0 [--all|--staged|--diff [BASE]|FILE...]" >&2; exit 2 ;;
@@ -34,7 +38,7 @@ esac
 
 # Never scan lock files, this script, or the allowlist (they contain the patterns themselves).
 filtered=()
-for f in "${files[@]}"; do
+for f in ${files[@]+"${files[@]}"}; do
   case "$f" in
     *Cargo.lock|*package-lock.json|tools/privacy-check.sh|tools/privacy-allowlist.txt|*.snap) continue ;;
   esac
@@ -61,7 +65,7 @@ is_allowed() { # $1 = matched text
   local m=$1 a
   # trim the boundary characters the IPv4/.local patterns capture
   m=${m#[^A-Za-z0-9/]}; m=${m%[^A-Za-z0-9/]}
-  for a in "${allow[@]}"; do [[ $m =~ ^($a)$ ]] && return 0; done
+  for a in ${allow[@]+"${allow[@]}"}; do [[ $m =~ ^($a)$ ]] && return 0; done
   return 1
 }
 
@@ -83,7 +87,7 @@ for entry in "${generic[@]}"; do
       case "$name:$m" in 'e-mail address:'*@users.noreply.github.com) continue ;; esac
       report "$file" "$line" "$name" "$m"
     done < <(printf '%s\n' "$text" | grep -oE "$re")
-  done < <(grep -InE "$re" -- "${filtered[@]}" 2>/dev/null)
+  done < <(grep -HInE "$re" -- "${filtered[@]}" 2>/dev/null)
 done
 
 # Personal patterns from untracked files (never printed in CI: the files do not exist there).
@@ -95,7 +99,7 @@ for pf in "${extra_files[@]}"; do
   while IFS= read -r hit; do
     [ -n "$hit" ] || continue
     report "${hit%%:*}" "$(echo "${hit#*:}" | cut -d: -f1)" "personal pattern ($(basename "$(dirname "$pf")")/$(basename "$pf"))" "(line hidden)"
-  done < <(grep -InEi -f <(printf '%s\n' "$pats") -- "${filtered[@]}" 2>/dev/null)
+  done < <(grep -HInEi -f <(printf '%s\n' "$pats") -- "${filtered[@]}" 2>/dev/null)
 done
 
 if [ $status -ne 0 ]; then

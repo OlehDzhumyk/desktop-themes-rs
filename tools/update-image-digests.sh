@@ -13,8 +13,10 @@ check=0
 [ "${1:-}" = "--check" ] && check=1
 command -v skopeo >/dev/null || { echo "skopeo not found" >&2; exit 2; }
 
-mapfile -t files < <(git ls-files '.github/workflows/*.yml' 'Containerfile' '*/Containerfile')
-mapfile -t refs < <(grep -hoE '[a-z0-9][a-z0-9./_-]*:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}' "${files[@]}" | sort -u)
+files=()
+while IFS= read -r l; do files+=("$l"); done < <(git ls-files '.github/workflows/*.yml' 'Containerfile' '*/Containerfile')
+refs=()
+while IFS= read -r l; do refs+=("$l"); done < <(grep -hoE '[a-z0-9][a-z0-9./_-]*:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}' "${files[@]}" | sort -u)
 stale=0
 for ref in "${refs[@]}"; do
   name=${ref%@*}
