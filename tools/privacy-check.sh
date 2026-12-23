@@ -87,7 +87,7 @@ for entry in "${generic[@]}"; do
       case "$name:$m" in 'e-mail address:'*@users.noreply.github.com) continue ;; esac
       report "$file" "$line" "$name" "$m"
     done < <(printf '%s\n' "$text" | grep -oE "$re")
-  done < <(grep -InE "$re" -- "${filtered[@]}" 2>/dev/null)
+  done < <(grep -HInE "$re" -- "${filtered[@]}" 2>/dev/null)
 done
 
 # Personal patterns from untracked files (never printed in CI: the files do not exist there).
@@ -99,7 +99,7 @@ for pf in "${extra_files[@]}"; do
   while IFS= read -r hit; do
     [ -n "$hit" ] || continue
     report "${hit%%:*}" "$(echo "${hit#*:}" | cut -d: -f1)" "personal pattern ($(basename "$(dirname "$pf")")/$(basename "$pf"))" "(line hidden)"
-  done < <(grep -InEi -f <(printf '%s\n' "$pats") -- "${filtered[@]}" 2>/dev/null)
+  done < <(grep -HInEi -f <(printf '%s\n' "$pats") -- "${filtered[@]}" 2>/dev/null)
 done
 
 if [ $status -ne 0 ]; then

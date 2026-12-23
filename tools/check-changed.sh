@@ -5,7 +5,9 @@
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 base=$(git merge-base "${1:-origin/main}" HEAD)
-mapfile -t changed < <({ git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
+# Not `mapfile`: macOS ships bash 3.2, which does not have it.
+changed=()
+while IFS= read -r f; do changed+=("$f"); done < <({ git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
 [ ${#changed[@]} -gt 0 ] || { echo "check-changed: nothing changed vs ${1:-origin/main}"; exit 0; }
 
 crates=() workspace=0 bridge=0 gen=0 sh=()
@@ -31,7 +33,8 @@ if [ ${#pk[@]} -gt 0 ]; then
   step "tests ${pk[*]}"
   if command -v cargo-nextest >/dev/null 2>&1; then cargo nextest run "${pk[@]}" --locked --status-level fail --final-status-level fail --no-tests=pass
   else cargo test "${pk[@]}" --locked; fi
-  mapfile -t rs < <(printf '%s\n' "${changed[@]}" | grep -E '\.rs$' || true)
+  rs=()
+  while IFS= read -r f; do rs+=("$f"); done < <(printf '%s\n' "${changed[@]}" | grep -E '\.rs$' || true)
   existing=(); for f in "${rs[@]:-}"; do [ -n "$f" ] && [ -f "$f" ] && existing+=("$f"); done
   if [ ${#existing[@]} -gt 0 ]; then
     step "rustfmt (changed files; existing unformatted files report too)"
