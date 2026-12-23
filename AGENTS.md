@@ -48,7 +48,7 @@ generators). `bridge/` is the TypeScript GNOME Shell extension. `themes/` holds 
 7. **Committing generated or third-party assets** (`themes/*/gtk4`, icons, fonts, Apple/Microsoft
    material). They are downloaded by `scripts/` at pinned revisions.
 
-A project hook (`.claude/hooks/guard.sh`) blocks the mechanical cases of 1, 2, 4 and `git push`.
+A project hook (`.claude/hooks/guard.sh`) blocks the mechanical cases of 1, 2, 4 and unsafe pushes.
 It is a seatbelt, not permission to be careless.
 
 ## Hit every surface
@@ -92,7 +92,7 @@ work done, say which of these applied:
 ## Commits and PRs
 
 - Commit as the GitHub noreply identity (`<id>+<name>@users.noreply.github.com`); small logical commits.
-- **Agents never push.** Hand the branch to the maintainer, who reviews and pushes.
+- Push only `{feat,fix,chore,docs,build,ci,daily,task}/*`, from the main checkout; rest: maintainer.
 - Delete `HANDOFF*.md` notes before the final commit; the tree must not carry them.
 - PR description follows `.github/PULL_REQUEST_TEMPLATE.md` (surface checklist plus proof: test,
   before/after screenshot, or headless transcript).

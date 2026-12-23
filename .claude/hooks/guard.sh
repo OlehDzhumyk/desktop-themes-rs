@@ -7,7 +7,8 @@
 #   * dconf write|reset|load, gsettings set|reset, `themes apply|reset` unless the command is
 #     visibly isolated (tools/headless/run.sh, GSETTINGS_BACKEND=memory, or DCONF_PROFILE /
 #     XDG_CONFIG_HOME pointing into a temp dir); `themes apply --dry-run` is fine
-#   * git push (agents never push)
+#   * git push, except `git [-C dir] push [-u] origin <work-branch>...`; OWNER_PUSH (the
+#     maintainer's override of .githooks/pre-push)
 #   * `themes apply <experimental theme>` without --yes (ADR 0006)
 # Needs jq or python3 to read the hook JSON; without either it warns and allows.
 set -u
@@ -62,10 +63,20 @@ if [ $isolated = 0 ]; then
   fi
 fi
 
-# 3. git push (global options such as -C dir / -c k=v may precede the subcommand)
+# 3. git push: only an explicit work branch to origin. Each push in the command is checked alone.
+# (global options such as -C dir / -c k=v may precede the subcommand)
 re_push="${cp}git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--[a-z-]+(=[^[:space:]]+)?|-[A-Za-z]))*[[:space:]]+push([[:space:]]|\$)"
+re_ok='^[[:space:]]*git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]+(-u|--set-upstream))?[[:space:]]+origin([[:space:]]+(feat|fix|chore|docs|build|ci|daily|task)/[A-Za-z0-9._/-]+)+[[:space:]]*$'
 if [[ $cmd =~ $re_push ]]; then
-  block "agents never push. Commit locally and hand the branch to the maintainer."
+  if [[ $cmd == *OWNER_PUSH* ]]; then
+    block "OWNER_PUSH is for the maintainer only."
+  fi
+  plain=${cmd//2>&1/}
+  while IFS= read -r seg; do
+    if [[ $seg =~ $re_push ]] && ! [[ $seg =~ $re_ok ]]; then
+      block "agents push only work branches: git push [-u] origin feat|fix|chore|docs|build|ci|daily|task/<name>. No main, force, delete, tags, --mirror, --all or other options."
+    fi
+  done < <(printf '%s\n' "$plain" | tr ';&|()' '\n\n\n\n\n')
 fi
 
 # 4. experimental themes need --yes
