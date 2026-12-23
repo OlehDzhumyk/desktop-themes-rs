@@ -15,7 +15,9 @@ else
   echo "pre-commit: gitleaks not installed, skipping secret scan" >&2
 fi
 
-mapfile -d '' -t rs < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.rs')
+# Not `mapfile`: macOS ships bash 3.2, which does not have it.
+rs=()
+while IFS= read -r -d '' f; do rs+=("$f"); done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.rs')
 if [ ${#rs[@]} -gt 0 ]; then
   if command -v rustfmt >/dev/null 2>&1; then
     # rustfmt also follows `mod` declarations; only report diffs in files that are staged.
