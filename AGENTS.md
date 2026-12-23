@@ -5,9 +5,9 @@ Canonical, short on purpose. Read the linked docs instead of asking for a recap.
 
 ## What this is
 
-A GNOME desktop theme and features manager, GPL-3.0-or-later, developed on Fedora Silverblue.
+A desktop theme and features manager (GNOME first), GPL-3.0-or-later, developed on Silverblue.
 Rust workspace: `themes-core` (library: plan, apply, dconf), `themes` (CLI plus GTK 4 / libadwaita
-window), `desk-proto` and `deskd` (session daemon over zbus), `theme-tokens` (design tokens and
+window), `desk-proto`, `deskd` (session daemon), `desk-shell` (non-GNOME Wayland), `theme-tokens` (design tokens and
 generators). `bridge/` is the TypeScript GNOME Shell extension. `themes/` holds the bundled themes,
 `docs/spec/` the product specs ([README](docs/spec/README.md), [glossary](docs/spec/glossary.md)),
 `docs/adr/` the decisions. Start with [docs/architecture.md](docs/architecture.md).

@@ -309,7 +309,7 @@ pointer, and each row's accessible name carries its group.
 ## Desktop shell outside GNOME
 
 Status: **partial** (first version, Windows 11 layout). `desk-shell` draws a taskbar, a Start/Search
-flyout, a quick settings flyout and a clipboard history flyout as `wlr-layer-shell` surfaces on labwc, niri, sway, KWin or COSMIC, without GNOME Shell
+flyout, quick settings and clipboard history flyouts, a system tray and notifications as `wlr-layer-shell` surfaces on labwc, niri, sway, KWin or COSMIC, without GNOME Shell
 ([ADR 0012](adr/0012-wayland-layer-shell-desk-shell.md)).
 
 | | |

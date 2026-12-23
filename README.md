@@ -11,6 +11,10 @@ example. Everything is done at user level: no sudo, no rpm-ostree layering.
   aware). See [docs/features.md](docs/features.md).
 * One GNOME Shell extension, `desk-bridge@desktop-themes-rs` (TypeScript): the quick-settings
   "Theme" toggle and the shell-side UI of deskd's features, skinned per theme.
+* `desk-shell` (partial): a Windows 11 taskbar and Start for Wayland compositors with
+  `wlr-layer-shell` (labwc, niri, sway, KWin, COSMIC), without GNOME Shell. See
+  [docs/features.md](docs/features.md#desktop-shell-outside-gnome) and
+  [docs/wayland-session.md](docs/wayland-session.md).
 * Four modules per theme, each switchable on its own:
 
 | Module | id | What it contains |
@@ -76,7 +80,8 @@ upstream downloads.
 
 ```
 Cargo.toml, crates/     Rust workspace: themes-core (library), themes (CLI/GUI/service),
-                        desk-proto (shared D-Bus definitions), deskd (features daemon)
+                        deskd (features daemon), desk-shell (non-GNOME shell) and shared
+                        libraries, see docs/architecture.md
 bridge/                 the GNOME Shell bridge extension (TypeScript, npm)
 themes/                 the themes: only contract files (dconf fragments, theme.conf, extensions.txt, ...)
 extensions/             other GNOME Shell extensions of this project (lockscreen-layout)
@@ -139,6 +144,9 @@ work inspired by those designs.
 Shell 51). Перемикає вигляд між **Fedora**, **macOS** і **Windows 11**, а також
 дозволяє **змішувати модулі** (вигляд, поведінка, звуки, програми): наприклад, вигляд macOS із
 поведінкою Windows 11. Усе працює на рівні користувача, без sudo й без rpm-ostree.
+
+Поза GNOME є `desk-shell` (поки частково): панель завдань і «Пуск» у стилі Windows 11 для
+Wayland-композиторів із `wlr-layer-shell` (labwc, niri, sway, KWin, COSMIC).
 
 Швидкий старт на свіжій Fedora Silverblue:
 
