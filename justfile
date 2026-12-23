@@ -100,10 +100,11 @@ e2e *args:
 e2e-wayland *args:
     tools/e2e-wayland.sh "$@"
 
-# enable the repository's git hooks
+# enable the repository's git hooks. They are copied into the common git directory and set by an
+# absolute path, so branches and worktrees without .githooks have them too. Rerun after a change.
 install-hooks:
-    git config core.hooksPath .githooks
-    @echo "hooks enabled (.githooks/pre-commit)"
+    d="$(cd "$(git rev-parse --git-common-dir)" && pwd)/desk-hooks"; mkdir -p "$d"; cp .githooks/* "$d/"; git config core.hooksPath "$d"
+    @echo "hooks installed (pre-commit, pre-push)"
 
 # install pinned cargo-nextest and ast-grep into ~/.local/bin
 tools:

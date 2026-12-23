@@ -12,7 +12,7 @@
 #   CHANGELOG.md              "## [Unreleased]" becomes "## [VERSION] - DATE", a new empty Unreleased
 #                             section is added on top, the compare links at the bottom are rewritten
 # Then, once the diff looks right:
-#   git commit -am "Release VERSION" && git tag -s vVERSION -m "VERSION" && git push origin main vVERSION
+#   git commit -am "Release VERSION" && git tag -s vVERSION -m "VERSION" && OWNER_PUSH=1 git push origin main vVERSION
 # Pushing the tag starts .github/workflows/release.yml, which drafts the GitHub release.
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -151,6 +151,6 @@ if [ "$DRY" = 0 ]; then
 Review the diff, then:
   git commit -am "Release $VERSION"
   git tag -s v$VERSION -m "$VERSION"      # or -a if you do not sign
-  git push origin main v$VERSION          # the tag starts .github/workflows/release.yml (draft release)
+  OWNER_PUSH=1 git push origin main v$VERSION          # the tag starts .github/workflows/release.yml (draft release)
 MSG
 fi

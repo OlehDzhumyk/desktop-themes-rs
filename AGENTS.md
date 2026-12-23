@@ -92,8 +92,9 @@ work done, say which of these applied:
 ## Commits and PRs
 
 - Commit as the GitHub noreply identity (`<id>+<name>@users.noreply.github.com`); small logical commits.
-- Push only `{feat,fix,chore,docs,build,ci,daily,task}/*`, from the main checkout; rest: maintainer.
-- Delete `HANDOFF*.md` notes before the final commit; the tree must not carry them.
+- Coordinator pushes `{feat,fix,chore,docs,build,ci,daily,task}/*`, merges green reviewed PRs.
+  Workers never push. All else: maintainer.
+- Never commit `HANDOFF*.md`.
 - PR description follows `.github/PULL_REQUEST_TEMPLATE.md` (surface checklist plus proof: test,
   before/after screenshot, or headless transcript).
 - `AGENTS.md`, `CLAUDE.md` and `.claude/**/*.md` have a size budget (`.github/agent-context-budget.json`).

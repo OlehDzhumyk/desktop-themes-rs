@@ -18,7 +18,7 @@ while read -r _ local_sha remote_ref remote_sha; do
   [[ $local_sha =~ ^0+$ ]] && refuse "deleting $remote_ref"
   [[ $remote_ref =~ ^refs/heads/(feat|fix|chore|docs|build|ci|daily|task)/ ]] || refuse "$remote_ref is not a work branch"
   if ! [[ $remote_sha =~ ^0+$ ]]; then
-    git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null || refuse "$remote_ref would lose commits (force push)"
+    git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null || refuse "$remote_ref would lose commits (force push), or fetch first"
   fi
 done
 exit 0
