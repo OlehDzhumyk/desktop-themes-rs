@@ -106,10 +106,48 @@ t 2 'bash -lc "gh pr merge 5 --squash --delete-branch"'
 t 2 "bash -lc 'gh pr merge 5 --admin'"
 t 2 'bash -lc "cd /x && gh pr merge 5 --squash --delete-branch"'
 t 0 'bash -lc "gh pr view 5"'
-if [ -d "$CLAUDE_PROJECT_DIR/themes/macos-glass" ]; then
-  t 2 'tools/headless/run.sh themes apply macos-glass'
-  t 0 'tools/headless/run.sh themes apply macos-glass --yes'
-  t 0 'tools/headless/run.sh themes apply macos'
-fi
+# every command is checked, not only the first line
+t 2 $'true\npkill foo'
+t 2 'true; killall deskd'
+t 2 'true && pkill foo'
+t 2 'echo $(pkill foo)'
+t 2 $'for p in a; do\n  pkill "$p"\ndone'
+t 2 'if true; then killall deskd; fi'
+t 2 '/usr/bin/pkill foo'
+t 2 $'true\ngsettings set a b c'
+t 2 'true; gsettings reset a b'
+t 2 'true && dconf write /a/b 1'
+t 2 'echo $(dconf reset -f /)'
+t 2 'true || themes apply macos'
+t 2 $'cd x\ntarget/debug/themes reset'
+t 2 $'bash -c \'\ncd x\ngsettings set a b c\''
+t 2 $'gsettings \\\n set a b c'
+# isolation covers its own command; export carries it on
+t 2 $'tools/headless/run.sh true\ngsettings set a b c'
+t 2 'XDG_CONFIG_HOME=/tmp/x true; gsettings set a b c'
+t 2 'GSETTINGS_BACKEND=memory true && dconf write /a/b 1'
+t 0 $'export XDG_CONFIG_HOME=/tmp/x\ngsettings set a b c'
+t 0 'export GSETTINGS_BACKEND=memory; gsettings set a b c'
+t 0 'tools/headless/run.sh sh -c "gsettings set a b c; gsettings set d e f"'
+t 0 $'cd x\nDCONF_PROFILE=/tmp/x/profile dconf write /a/b 1'
+t 0 $'true\nthemes apply macos --dry-run'
+t 0 $'git status\ngrep -rn pkill scripts'
+t 0 $'cargo build\ngsettings get a b\ndconf read /a/b'
+t 0 'echo themes; cargo test -p themes'
+# experimental themes need --yes (fixture: no bundled theme is experimental)
+fx=$(mktemp -d)
+mkdir -p "$fx/themes/glass" "$fx/themes/plain"
+echo 'EXPERIMENTAL=true' >"$fx/themes/glass/theme.conf"
+echo 'EXPERIMENTAL=false' >"$fx/themes/plain/theme.conf"
+project=$CLAUDE_PROJECT_DIR
+export CLAUDE_PROJECT_DIR=$fx
+t 2 'tools/headless/run.sh themes apply glass'
+t 2 $'tools/headless/run.sh themes apply glass\necho --yes'
+t 2 $'tools/headless/run.sh themes apply plain\ntools/headless/run.sh themes apply glass'
+t 0 'tools/headless/run.sh themes apply glass --yes'
+t 0 'tools/headless/run.sh themes apply plain'
+export CLAUDE_PROJECT_DIR=$project
+rm "$fx/themes/glass/theme.conf" "$fx/themes/plain/theme.conf"
+rmdir "$fx/themes/glass" "$fx/themes/plain" "$fx/themes" "$fx"
 [ $fail = 0 ] && echo "guard tests: ok"
 exit $fail
