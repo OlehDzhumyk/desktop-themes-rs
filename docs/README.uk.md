@@ -177,17 +177,23 @@ gdbus call --session -d io.github.OlehDzhumyk.Themes -o /io/github/OlehDzhumyk/T
 
    ```sh
    R=~/.local/share/desktop-themes
+   T=$(date +%Y%m%d-%H%M%S)
+   dconf dump / > "$R/before-recovery-$T.dconf"
    dconf load / < $R/baseline/full.dconf
    dconf reset /org/gnome/shell/enabled-extensions
    dconf reset /org/gnome/shell/extensions/user-theme/name
    ```
 
+   `dconf load` повертає всі ключі з baseline, зокрема й ті, які ви змінили після першої теми.
+   Значення до відновлення лишаються у `before-recovery-<час>.dconf`.
+
    Потім поверніть файли GTK. Файли теми є копіями, а їхній перелік і місце ваших файлів записано
-   лише в `state.json`, тому не видаляйте його. Скрипт переносить файли теми в `$R/gtk-old/` і
+   лише в `state.json`, тому не видаляйте його. Скрипт переносить файли теми в `$R/gtk-old/<час>/` і
    повертає ваші файли з `backups/`:
 
    ```sh
-   python3 - "$R" <<'EOF' && mv "$R/state.json" "$R/state.json.old" && echo fedora > "$R/current"
+   T=$(date +%Y%m%d-%H%M%S)
+   python3 - "$R" "$T" <<'EOF' && mv "$R/state.json" "$R/state.json.$T" && echo fedora > "$R/current"
    import json, os, shutil, sys
    root = sys.argv[1]
    st = json.load(open(os.path.join(root, "state.json"), encoding="utf-8"))
@@ -198,12 +204,12 @@ gdbus call --session -d io.github.OlehDzhumyk.Themes -o /io/github/OlehDzhumyk/T
        if any(dest == d or dest.startswith(d + "/") for d in gone):
            print("перевірте самі:", dest)
        elif os.path.lexists(dest):
-           old = os.path.join(root, "gtk-old", dest.lstrip("/"))
+           old = os.path.join(root, "gtk-old", sys.argv[2], dest.lstrip("/"))
            os.makedirs(os.path.dirname(old), exist_ok=True)
            shutil.move(dest, old)
    # порожні теки, які створила програма
    for d in sorted(st.get("created_dirs", []), key=len, reverse=True):
-       if os.path.isdir(d) and not os.listdir(d):
+       if os.path.isdir(d) and not os.path.islink(d) and not os.listdir(d):
            os.rmdir(d)
    # ваші файли
    for dest, b in backups.items():
@@ -218,8 +224,9 @@ gdbus call --session -d io.github.OlehDzhumyk.Themes -o /io/github/OlehDzhumyk/T
    Якщо `state.json` немає або він пошкоджений, ваші файли лежать у `$R/backups/gtk-4.0` і
    `$R/backups/gtk-3.0`: перенесіть їх самі.
 
-   Ці кроки не скасовують overrides flatpak, зміни хуків програм і ключі dconf, яких немає в
-   baseline. Записи про них лишаються в `state.json.old`.
+   Ці кроки не скасовують overrides flatpak, зміни хуків програм, посилання теми shell і палітри
+   термінала та ключі dconf, яких немає в
+   baseline. Записи про них лишаються в `state.json.<час>`.
 
    Після цього вийдіть із сесії й увійдіть знову.
 

@@ -64,6 +64,8 @@ work done, say which of these applied:
   do not run workspace-wide builds repeatedly. `just --list` shows the rest.
 - On Linux, run builds and tests inside the Fedora toolbox (`toolbox run -c <name> ...`).
   `Containerfile` builds a matching image ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- MCP servers that query an outside service (context7 and the like) send your query off the
+  machine: no private data in it.
 - Test what can break: apply planning, key managing, parsers, rollback, token validation. Skip tests
   for what types already guarantee, copy text, and wiring.
 - Extend an existing test or table before adding a new one. Test at the lowest layer that fails
