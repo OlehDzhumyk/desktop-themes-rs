@@ -33,7 +33,7 @@ protocols: sway, niri, Hyprland, KWin and COSMIC. No package is necessary.
   the `images` setting is on. SVG is not read.
 - `deskd` does not read a selection that has a password-manager type (for example
   `x-kde-passwordManagerHint`). It does not read in private mode or when the history is off.
-- A read stops after 3 seconds or at the size limit (256 KiB of text, `image-max-bytes` for an
+- A read stops after 3 seconds or at the size limit (256 KiB of text, `image-max-kb` for an
   image), so an app that does not answer cannot stop `deskd`.
 - Wayland does not tell which app owns the clipboard, so `excluded-apps` has no effect here.
 - Under GNOME Shell (Mutter) the compositor has neither protocol. The watcher stops at once and
@@ -103,6 +103,9 @@ Other files in that directory are replaced on the next login.
 | Win (tap), Win+S | Start menu and search (`desk-shell --toggle-start`) |
 | Win+A | Quick settings: dark mode, do not disturb, private clipboard, screenshot, settings hub, volume and volume mixer (`desk-shell --toggle-quick-settings`) |
 | Win+V | Clipboard history (`desk-shell --toggle-clipboard`) |
+| Win+. | Emoji panel (`desk-shell --toggle-emoji`) |
+| Win+Shift+C | Colour picker: copies the colour of a pixel (`desk-shell --pick-color`) |
+| Win+Shift+T | Text extractor: copies the text in a region (`desk-shell --ocr-region`) |
 | Alt+Tab, Alt+Shift+Tab | Next window, previous window |
 | Win+D | Show the desktop, press again to restore |
 | Win+E | Files |

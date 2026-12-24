@@ -27,7 +27,7 @@ live session can lose their desktop state, and agents run many commands unattend
 * Bad: the harness needs `dbus-daemon` and gnome-shell, so it is not part of required CI
   (`headless.yml` runs on demand and weekly).
 
-End-to-end tests moved into a container: [ADR 0007](0007-e2e-in-containers.md).
+> **Update (2026-12-24):** [ADR 0007](0007-e2e-in-containers.md) replaces the first decision: end-to-end tests run in `tests/e2e/`; `tools/headless/` stays for interactive use and `tools/perf/`, and `headless.yml` runs only by hand.
 
 ## Alternatives considered
 

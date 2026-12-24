@@ -28,7 +28,7 @@ the repository. Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Security 
 ## Setting up
 
 The reference platform is Fedora Silverblue (GNOME Shell 51); the build runs in a toolbox because
-the host has no compiler.
+Silverblue has no compiler.
 
 ```sh
 git clone https://github.com/OlehDzhumyk/desktop-themes-rs && cd desktop-themes-rs
@@ -41,20 +41,27 @@ toolbox run -c themes-dev sudo dnf install -y git gcc pkgconf-pkg-config glib2-d
 Build and check (inside the toolbox, or prefix with `toolbox run -c themes-dev`):
 
 ```sh
-cargo build --workspace
-cargo test --workspace --locked
-cargo fmt --all --check
-cargo clippy --workspace --all-targets
+cargo build --workspace --locked
+just check                               # most of the checks of CI
 cargo deny check                         # licences must be GPL-3.0-or-later compatible, no advisories
-(cd bridge && npm ci && npm run typecheck && npm run lint && npm run build)
-shellcheck --severity=warning $(git ls-files '*.sh')
+(cd bridge && npm ci && npm run build)   # `just check` needs the packages of `npm ci`
 glib-compile-schemas --strict --dry-run data/
-desktop-file-validate data/*.desktop
+.claude/hooks/guard.test.sh
 ```
 
-These are the same checks as `.github/workflows/ci.yml`; running them before you push saves a
-round trip. (rustfmt and clippy are report-only in CI at the moment; new code should be clean
-anyway.)
+`.github/workflows/ci.yml` runs these checks, and each one fails the build:
+
+| Job | Checks |
+|---|---|
+| `rust-fmt-clippy` | `cargo fmt --all --check`; `cargo clippy --workspace --locked --all-targets -- -D warnings`; `tools/check-orphan-rs.sh` |
+| `rust-test` | `cargo build`; `cargo nextest run`; doctests; `cargo xtask check` (generated settings files) |
+| `rust-deny` | `cargo deny check` |
+| `bridge` | `npm run typecheck`, `lint`, `knip` and `build` |
+| `static-checks` | shellcheck; `tools/check-rust-version.sh`; `.claude/hooks/guard.test.sh`; GSettings schemas; `tools/check-theme-dconf-schemas.py`; desktop files and metainfo (built from the `.in` templates with `msgfmt`, then `desktop-file-validate` and `appstreamcli`); D-Bus XML, labwc `rc.xml` and extension metadata |
+| `privacy` | `tools/privacy-check.sh --all` |
+| `ast-grep` | `ast-grep test --skip-snapshot-tests`; `ast-grep scan` (only errors fail) |
+| `workflows` | actionlint |
+| `docs` | relative links and anchors in `*.md` (lychee, offline) |
 
 ### Do not use `cargo build` for what you install
 
@@ -102,8 +109,9 @@ Rules for changes to the harness and for anything you run in it:
   `pkill gnome-shell` or similar by name.
 * Screenshots need PipeWire (`HS_NO_SHOTS=1` skips them, as CI does).
 
-CI runs the same end-to-end test in a Fedora container (`.github/workflows/headless.yml`, manual,
-weekly and on changes under `bridge/`, `crates/deskd/`, `themes/`, `tools/`).
+CI does not test this harness on pull requests. `.github/workflows/headless.yml` only runs the
+performance harness, and only when you start it by hand with the `perf` input. The end-to-end tests
+of CI are `tests/e2e/` (`e2e.yml`).
 
 ## Performance
 
@@ -160,7 +168,7 @@ toolbox create --image localhost/desktop-themes-dev themes-dev
 
 ```sh
 just check-changed     # while iterating: only what you changed vs origin/main
-just check             # everything CI checks (fmt and clippy have known findings for now)
+just check             # most of the checks of CI (the full list is above)
 just privacy           # personal or machine-specific strings in tracked files
 just install-hooks     # pre-commit + pre-push; pre-commit: gitleaks, rustfmt of staged files, privacy check
 tools/install-dev-tools.sh   # pinned cargo-nextest + ast-grep into ~/.local/bin

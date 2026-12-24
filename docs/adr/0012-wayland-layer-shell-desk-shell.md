@@ -58,6 +58,8 @@ Add the binary crate `crates/desk-shell`: GTK 4 (no libadwaita) plus `wlr-layer-
 * Bad / cost: there is no window list yet (it needs `wlr-foreign-toplevel-management`), and no
   clipboard capture yet (it needs a data-control protocol). These come in later stages.
 
+> **Update (2026-12-24):** both exist now: the window list in `desk-shell` (`toplevels.rs`, `running.rs`; not on KWin, which lacks the protocol) and the clipboard capture in `deskd` (`clipboard_wayland.rs`).
+
 ## Alternatives considered
 
 * Link gtk4-layer-shell through a `-sys` crate: it adds a crate and a `-devel` build dependency,

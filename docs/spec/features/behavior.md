@@ -10,7 +10,7 @@ of key owners**: one table per theme, and the rules every new shortcut must foll
 ## Status
 
 **Implemented** for `fedora` (returns to the baseline), `macos` and `windows11`. Origin badge: *In Windows 11 and macOS* (each theme follows its system's
-conventions). The planned shortcuts at the end are **Planned**.
+conventions). The feature shortcuts are listed at the end, with the ones that are still **Planned**.
 
 ## Reference behaviour
 
@@ -48,7 +48,7 @@ Fedora Silverblue / GNOME 51.1) applies. "-" means unbound.
 | Quick settings (`toggle-quick-settings`) | `Super+S` | `Super+S` | `Super+A` |
 | Notification list (`toggle-message-tray`) | `Super+V`, `Super+M` | `Super+V`, `Super+M` | `Super+N`, `Super+M` |
 | Focus active notification | `Super+N` | `Super+N` | - |
-| Screenshot UI (`show-screenshot-ui`) | `Print` | `Print` | `Print`, `Shift+Super+S` |
+| Screenshot UI (`show-screenshot-ui`) | `Print` | `Print` | `Print`, `Shift+Super+S`; with the `windows11` look the capture feature takes both (rule 4) |
 | Home folder (`media-keys home`) | - | - | `Super+E` |
 | Custom shortcuts (`media-keys custom-keybindings`) | none | none (cleared) | one: `Ctrl+Shift+Esc` starts the system monitor (`win11-system-monitor`) |
 | Dash to Dock shortcut (`extensions.dash-to-dock shortcut`) | n/a | cleared | n/a |
@@ -88,7 +88,7 @@ on the right).
 
 1. **One owner per key per theme.** A shortcut appears once in a theme's registry; two features on the
    same key are a bug. Before a feature takes a shortcut it must be checked against this table, the GNOME
-   defaults (`gsettings range`/schemas), and the planned registry below.
+   defaults (`gsettings range`/schemas), and the feature registry below.
 2. **Module precedence.** If look and behaviour set the same key, behaviour wins; sounds and apps come
    last ([themes](themes.md)). Therefore a shortcut a *look* feature needs (launcher, clipboard) is written in
    the look module and must not be also written by behaviour, except to **clear** a competing owner.
@@ -109,23 +109,26 @@ on the right).
 
 Behaviour does not change focus rules: Tab order, `Esc`, arrows in menus and the overview are GNOME's.
 
-### Planned shortcut registry (proposed, binds the Planned specs)
+### Feature shortcut registry
+
+The defaults come from `themes/<id>/desk.dconf` or, when a theme sets none, from the settings registry.
 
 | Feature | `windows11` | `macos` | `default` |
 |---|---|---|---|
 | Emoji and symbols ([emoji](emoji.md)) | `Super+.` (also `Super+;`) | `Ctrl+Super+Space` | `Super+.` |
-| Screenshot, region ([screenshots](screenshots.md)) | `Shift+Super+S`, `Print` | `Shift+Super+4` | `Print` |
+| Screenshot, region ([screenshots](screenshots.md)) | `Shift+Super+S` | `Shift+Super+4` | none (GNOME UI) |
 | Screenshot, full screen | `Super+Print` | `Shift+Super+3` | `Shift+Print` (GNOME) |
-| Screenshot and recording toolbar | `Shift+Super+R` (record) | `Shift+Super+5` | `Print` (GNOME UI) |
+| Screenshot and recording toolbar | `Print` | `Shift+Super+5` | `Print` (GNOME UI) |
+| Start or stop a recording | `Shift+Super+R` | none (from the toolbar) | `Ctrl+Shift+Alt+R` (GNOME) |
 | Text from screen ([ocr](ocr.md)) | `Shift+Super+T` | `Ctrl+Shift+Super+T` | `Shift+Super+T` |
 | Colour picker ([color-picker](color-picker.md)) | `Shift+Super+C` | `Ctrl+Shift+Super+C` | `Shift+Super+C` |
-| Quick Look ([quick-look](quick-look.md)) | `Ctrl+Space` in Files | `Space` in Files | `Space` in Files |
-| Snap layouts ([window-layouts](window-layouts.md)) | `Super+Z` | `Ctrl+Super+Left/Right/Up` | GNOME `Super+Arrows` |
+| Quick Look ([quick-look](quick-look.md)) | `Ctrl+Space` | `Super+Y` | none (`Space` in Files is GNOME's) |
+| Snap layouts ([window-layouts](window-layouts.md)) | `Super+Z` | `Ctrl+Super+Up` | `Super+Z` |
 | Always on top | `Ctrl+Super+T` | `Ctrl+Super+T` | `Ctrl+Super+T` |
 | Shortcut guide ([shortcut-guide](shortcut-guide.md)) | hold `Super` | hold `Super` | hold `Super` (off by default) |
 | Focus mode toggle ([focus](focus.md)) | none by default | none by default | none by default |
-| Settings hub ([settings-hub](settings-hub.md)) | `Super+I` | none (launcher) | none (launcher) |
-| Search ([search](search.md)) | `Super` tap / `Super+S` | `Super+Space` | `Super` tap |
+| Settings hub ([settings-hub](settings-hub.md)) | `Super+I` (**Planned**) | none (launcher) | none (launcher) |
+| Search ([search](search.md)) | `Super` tap / `Super+S` (**Planned**) | `Super+Space` (**Planned**) | `Super` tap (**Planned**) |
 
 The specs of the individual features give the final key and any exception; collisions with the tables
 above are errors and must be resolved in this file first.

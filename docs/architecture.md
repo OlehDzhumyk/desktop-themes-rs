@@ -23,7 +23,7 @@ The repository is a Cargo workspace:
 | Crate | Kind | Role |
 |---|---|---|
 | `crates/themes-core` | library | the theme manager: theme contract (incl. inheritance), modules, plan/apply, dconf, doctor, crash detection |
-| `crates/themes` | binary `themes` | CLI (`clap`), GTK 4 / libadwaita window («Теми»: themes, mix, «Функції»), theme D-Bus service (`--dbus-service`) |
+| `crates/themes` | binary `themes` | CLI (`clap`), GTK 4 / libadwaita window («Desktop»: themes, mix, feature settings), theme D-Bus service (`--dbus-service`) |
 | `crates/desk-proto` | library | shared D-Bus names, interface XML (`data/dbus/`), the `ClipItem` type and a zbus client proxy |
 | `crates/desk-settings` | library | the settings registry (one source for the GSettings schema, typed accessors, the window's preference pages and docs/settings.md; `cargo xtask gen`) and the gettext helpers (`tr!`) |
 | `crates/desk-capture` | library | the screenshot core, pure Rust with no desktop dependency (ADR 0011): PNG checks with a 100 MP cap, removal of text/time metadata, collision-safe atomic saving, and destructive redaction, crop and annotations rendered into RGBA |
@@ -65,10 +65,10 @@ shows the same surfaces as normal windows, for previews on GNOME.
 |---|---|
 | `theme.rs`, `modules.rs` | read a theme directory, split it into the four modules, expand `~`/`$HOME`/`${HOME}` and the Ptyxis profile placeholder |
 | `plan.rs` | pure computation: managed keys per module, desired dconf values, extension set (unit tested) |
-| `apply.rs` | execute a plan: write dconf, link GTK files, flatpak overrides, hooks, toggle extensions live, post-apply cleanup, auto-rollback; refuses an experimental theme without `Options::confirmed` |
+| `apply.rs` | execute a plan: write dconf, copy GTK files, flatpak overrides, hooks, toggle extensions live, post-apply cleanup, auto-rollback; refuses an experimental theme without `Options::confirmed` |
 | `txn.rs` | intent journal of `apply` (`state.json` `pending`): rollback on error, recovery after a crash |
 | `dconf.rs` | `dconf dump` text format parser/writer, wrappers around the `dconf` tool, batched resets through the dconf writer; `Backend` (the tool, or an in-memory database in unit tests) |
-| `gtklinks.rs` | symlinks of hand-made GTK files into `~/.config/gtk-4.0` / `gtk-3.0`; generated `gtk.css` is copied instead (Flatpak apps cannot follow links into `~/.cache`); backups of displaced user files |
+| `gtklinks.rs` | copies of all GTK files, hand-made and generated, into `~/.config/gtk-4.0` / `gtk-3.0` (Flatpak apps cannot follow links that point outside these directories); backups of displaced user files |
 | `flatpak.rs` | records exactly which `flatpak override --user` arguments a theme added, removes only those |
 | `hooks.rs` | `apps/hooks/apply` and `revert` executables (time limit, bounded output) |
 | `shell.rs` | D-Bus talk to GNOME Shell (extension states, enable/disable), notifications |
@@ -77,11 +77,11 @@ shows the same surfaces as normal windows, for previews on GNOME.
 | `state.rs`, `lock.rs` | `state.json` (what was applied) and the `.lock` file shared by CLI, GUI and service |
 | `crash.rs` | GNOME's crash protection (`disable-user-extensions`), last real shell crashes, culprit theme/extensions |
 | `themes/src/service.rs` | D-Bus service `io.github.OlehDzhumyk.Themes` (blocking work on a thread pool; exits after 90 s idle or when the bus closes) |
-| `themes/src/gui/` | the window: theme cards, the mix page, «Функції» (feature settings, credits from CREDITS.md), crash banner |
+| `themes/src/gui/` | the window: theme cards, the mix page, one page per feature (built from the settings registry), credits from CREDITS.md, crash banner |
 
 **Long-term direction.** The layers above are meant to stay DE-agnostic in the core, with desktop
-specifics behind a backend boundary and thin compositor adapters (GNOME Shell today, a native Rust
-`wlr-layer-shell` client on KDE and wlroots later). The target design, and what it does not change
+specifics behind a backend boundary and thin compositor adapters (the bridge in GNOME Shell,
+`desk-shell` on compositors with `wlr-layer-shell`). The target design, and what it does not change
 yet, is in [ADR 0011](adr/0011-wayland-agnostic-rust-core.md).
 
 ## Files and directories

@@ -4,7 +4,7 @@
 
 The user switches the whole look of the desktop between the bundled themes (`fedora`, `macos`,
 `windows11`, `lavender`) and their own, or takes single **modules** (`look`, `behavior`, `sounds`,
-`apps`) from different themes. Everything is done at user level (dconf, GTK symlinks, flatpak
+`apps`) from different themes. Everything is done at user level (dconf, GTK files, flatpak
 overrides, extensions switched live); nothing needs sudo, and everything can be undone.
 
 ## Status
@@ -61,10 +61,11 @@ taskbar, icons, cursors, fonts, sounds, keyboard conventions) in a GNOME session
    with "another process holds the lock"; two applies never run concurrently.
 2. Read baseline, current dconf dump, state, the selected source per module.
 3. Compute the plan (pure function): managed keys, desired values, extension set.
-4. Write dconf keys; link GTK files; run flatpak overrides and `apps/hooks`.
-5. **About one second later** write `enabled-extensions` (the shell loads/unloads live). The pause is
-   deliberate: changing `org.gnome.desktop.interface` at the moment an extension is disabled crashed
-   GNOME Shell 51.1.
+4. Write dconf keys.
+5. **After the shell has handled that change** (a signal, not a fixed time; at most 3 s) write
+   `enabled-extensions` (the shell loads/unloads live). The wait is deliberate: changing
+   `org.gnome.desktop.interface` at the moment an extension is disabled crashed GNOME Shell 51.1.
+   Then copy GTK files, and run flatpak overrides and `apps/hooks`.
 6. About 5 s later verify extensions; any in `ERROR` is disabled, recorded as broken, and a
    notification is shown (`--no-verify` skips).
 7. Cleanup: restore managed keys that disabled extensions rewrote while shutting down; reset keys
@@ -104,7 +105,7 @@ the same action («Скинути до стандартного вигляду»
 
 ### Safety nets
 
-Baseline (taken once, before the first apply), auto-rollback of failing extensions, GTK-symlink backups
+Baseline (taken once, before the first apply), auto-rollback of failing extensions, GTK file backups
 (a user's own file displaced by a theme goes to `backups/` and returns when the theme is switched
 off; `gtk3/bookmarks` is never touched), flatpak overrides recorded exactly and removed exactly,
 `themes doctor`. See [principles](../principles.md#8-safety-never-break-the-session).
@@ -114,7 +115,7 @@ off; `gtk3/bookmarks` is never touched), flatpak overrides recorded exactly and 
 | Surface | Behaviour |
 |---|---|
 | CLI | `list`, `current`, `apply [--only/--module/--dry-run/--no-verify]`, `reset`, `snapshot`, `delete`, `doctor`, `gui`; `--json` on all; errors as `Error: ...` on stderr (JSON: `{"ok":false,"error":...}`); exit 0 success, 1 error, 2 usage |
-| Window | pages «Теми» (cards), «Змішати» (a module picker per theme, applies immediately), «Функції» (feature pages); the card menu applies a single module or deletes; toast with «Вийти з сесії» when a relogin is needed |
+| Window | pages «Теми» (cards), «Змішати» (a module picker per theme, applies immediately) and one page per feature ([settings-hub](settings-hub.md)); the card menu applies a single module or deletes; toast with «Вийти з сесії» when a relogin is needed |
 | D-Bus | `io.github.OlehDzhumyk.Themes`: `List`, `Current`, `Apply(theme, modules)`, `Doctor(fix)`, signal `Changed` |
 | `--dry-run` | prints the keys that would be written and reset, the extension set and counts; **must not** change anything or write any file under the theme root |
 

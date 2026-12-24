@@ -15,7 +15,7 @@
 
 ## Як перемкнути тему
 
-* **Програма «Теми»** (меню програм, `themes` без аргументів або `themes gui`).
+* **Програма «Робочий стіл»** (меню програм, `themes` без аргументів або `themes gui`).
   * Сторінка **«Теми»**: натисніть на картку, щоб застосувати всю тему. Значок «активна» означає,
     що з цієї теми взято всі модулі; якщо модулі змішано, на картці видно, які саме взято з неї.
     Меню картки (⋮ або правий клік): «Застосувати лише …» для одного модуля, «Видалити тему…».
@@ -98,7 +98,7 @@ journalctl --user -u themes-doctor.service
 | `theme.conf` | — | `NAME="…"`, `DESCRIPTION="…"`, `PREVIEW="/шлях/до/зображення"`, необов'язковий `PREVIEW_DARK="…"` (у темному стилі) |
 | `settings.dconf`, `extensions.dconf`, будь-які інші `*.dconf` | вигляд | ключі у форматі `dconf dump` (шляхи відносно `/`; `#` і `;` позначають коментар) |
 | `extensions.txt` | вигляд | UUID розширень, які вмикає тема, по одному в рядку |
-| `gtk4/`, `gtk3/` | вигляд | файли для `~/.config/gtk-4.0/` і `~/.config/gtk-3.0/` (символьні посилання; `bookmarks` не чіпається) |
+| `gtk4/`, `gtk3/` | вигляд | файли для `~/.config/gtk-4.0/` і `~/.config/gtk-3.0/` (програма копіює їх; `bookmarks` не чіпається) |
 | `flatpak.conf` | вигляд | один набір аргументів для `flatpak override --user` у кожному рядку |
 | `behavior.dconf` | поведінка | скорочення, Alt+Tab, сенсорна панель, анімації, mutter |
 | `sounds.dconf` | звуки | `org/gnome/desktop/sound` |
@@ -123,7 +123,8 @@ journalctl --user -u themes-doctor.service
   вигляд → поведінка → звуки → програми.
 * **Розширення:** (розширення з baseline + увімкнені вручну) − розширення всіх тем + `extensions.txt`
   теми «вигляду» + постійне `desk-bridge@desktop-themes-rs` − розширення, вимкнені як зламані.
-* Спершу застосовуються налаштування, і лише через ~1 с змінюється список розширень. Якщо зміна
+* Спершу застосовуються налаштування. Список розширень змінюється лише після того, як GNOME Shell
+  обробить ці зміни (програма чекає на сигнал, щонайбільше 3 с). Якщо зміна
   ключів `org.gnome.desktop.interface` збіжиться з вимкненням розширення, GNOME Shell 51.1 може
   впасти (це помічено в тестах).
 * **Після застосування** програма повертає керовані ключі, які розширення переписали під час
@@ -132,7 +133,7 @@ journalctl --user -u themes-doctor.service
   (наприклад, `/org/gnome/shell/extensions/dash-to-panel/`), тож вигляд справді повертається до
   baseline. Щоб їх зберегти, додайте `--keep-extension-settings`. Через це Dash to Panel після
   скидання один раз показує банер «оновлено».
-* Файли GTK підключаються символьними посиланнями. Ваші власні файли, які були на їхньому місці,
+* Файли GTK копіюються в `~/.config/gtk-4.0` і `~/.config/gtk-3.0`. Ваші власні файли, які були на їхньому місці,
   переносяться в `backups/` і повертаються, коли тему вимикають.
 * Overrides flatpak: записується, що саме додала тема, і саме це прибирається при перемиканні.
 * Стан зберігається в `state.json` (формат 2: `modules` — звідки взято кожен модуль,
@@ -172,18 +173,53 @@ gdbus call --session -d io.github.OlehDzhumyk.Themes -o /io/github/OlehDzhumyk/T
    gsettings reset org.gnome.shell.extensions.user-theme name
    ```
 
-3. Якщо сама програма `themes` не працює, відновіть стан вручну:
+3. Якщо сама програма `themes` не працює, відновіть стан вручну. Спершу поверніть налаштування:
 
    ```sh
    R=~/.local/share/desktop-themes
    dconf load / < $R/baseline/full.dconf
    dconf reset /org/gnome/shell/enabled-extensions
    dconf reset /org/gnome/shell/extensions/user-theme/name
-   find ~/.config/gtk-4.0 -maxdepth 1 -type l -lname "$R/*" -delete
-   rmdir ~/.config/gtk-4.0 2>/dev/null
-   find ~/.config/gtk-3.0 -maxdepth 1 -type l -lname "$R/*" -delete
-   rm -f $R/state.json; echo fedora > $R/current
    ```
+
+   Потім поверніть файли GTK. Файли теми є копіями, а їхній перелік і місце ваших файлів записано
+   лише в `state.json`, тому не видаляйте його. Скрипт переносить файли теми в `$R/gtk-old/` і
+   повертає ваші файли з `backups/`:
+
+   ```sh
+   python3 - "$R" <<'EOF' && mv "$R/state.json" "$R/state.json.old" && echo fedora > "$R/current"
+   import json, os, shutil, sys
+   root = sys.argv[1]
+   st = json.load(open(os.path.join(root, "state.json"), encoding="utf-8"))
+   backups = st.get("backups", {})
+   # копії (і старі посилання) теми; місце, для якого копії в backups/ вже немає, не чіпаємо
+   gone = [d for d, b in backups.items() if not os.path.lexists(b)]
+   for dest in [*st.get("gtk_copies", {}), *st.get("links", {})]:
+       if any(dest == d or dest.startswith(d + "/") for d in gone):
+           print("перевірте самі:", dest)
+       elif os.path.lexists(dest):
+           old = os.path.join(root, "gtk-old", dest.lstrip("/"))
+           os.makedirs(os.path.dirname(old), exist_ok=True)
+           shutil.move(dest, old)
+   # порожні теки, які створила програма
+   for d in sorted(st.get("created_dirs", []), key=len, reverse=True):
+       if os.path.isdir(d) and not os.listdir(d):
+           os.rmdir(d)
+   # ваші файли
+   for dest, b in backups.items():
+       if os.path.lexists(b) and not os.path.lexists(dest):
+           os.makedirs(os.path.dirname(dest), exist_ok=True)
+           shutil.move(b, dest)
+       elif os.path.lexists(b):
+           print("місце зайняте:", dest, "ваш файл:", b)
+   EOF
+   ```
+
+   Якщо `state.json` немає або він пошкоджений, ваші файли лежать у `$R/backups/gtk-4.0` і
+   `$R/backups/gtk-3.0`: перенесіть їх самі.
+
+   Ці кроки не скасовують overrides flatpak, зміни хуків програм і ключі dconf, яких немає в
+   baseline. Записи про них лишаються в `state.json.old`.
 
    Після цього вийдіть із сесії й увійдіть знову.
 
@@ -209,7 +245,7 @@ gdbus call --session -d io.github.OlehDzhumyk.Themes -o /io/github/OlehDzhumyk/T
   D-Bus; історія — у `~/.local/share/deskd/clipboard/`.
 * `~/.local/share/gnome-shell/extensions/desk-bridge@desktop-themes-rs`: міст оболонки (TypeScript):
   «Тема» у швидких налаштуваннях і панелі буфера обміну (Win+V у темі Windows 11, Shift+Super+V у
-  темі macOS). Налаштування — у вікні «Теми», сторінка «Функції» → «Буфер обміну».
+  темі macOS). Налаштування — у вікні «Робочий стіл», розділ «Функції», сторінка «Буфер обміну».
 * `~/.config/systemd/user/themes-doctor.service`: перевірка після входу.
 * `~/.local/share/desktop-themes/baseline` → `baseline-<дата>/`: знімок вашого вигляду до першої теми.
 * `themes/` — теми, `backups/` — ваші витіснені файли, `trash/` — видалені теми.
