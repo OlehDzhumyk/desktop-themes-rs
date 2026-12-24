@@ -49,7 +49,7 @@ if [[ $joined =~ $re_pgrep_pipe ]] || [[ $joined =~ $re_kill_subst ]]; then
   block "$kill_msg"
 fi
 # a search for the words is not a command (one line, nothing substituted)
-re_search="^[[:space:]]*(grep|rg|git[[:space:]]+grep|command[[:space:]]+-[vV])[[:space:]]"
+re_search="^[[:space:]]*${kw}(grep|rg|git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+grep|command[[:space:]]+-[vV])[[:space:]]"
 
 # One command per record: split at new lines, ; & | that are outside quotes and ( ).
 split() {
@@ -63,12 +63,18 @@ split() {
         if (quote != "") { if (c == quote) quote = "" }
         else if (c == q || c == "\"") quote = c
         else if (c == "#" && (i == 1 || index(" \t\n;&|(", substr(text, i - 1, 1)))) {
-          while (i < length(text) && substr(text, i + 1, 1) != "\n") i++
+          printf "%s%c", out, 1; out = c
+          while (i < length(text) && substr(text, i + 1, 1) != "\n") out = out substr(text, ++i, 1)
+          printf "%s%c", out, 1; out = ""
           continue
         }
         else if (c == "(" && (depth > 0 || substr(text, i - 1, 1) == "$")) depth++
         else if (c == ")" && depth > 0) depth--
-        else if (depth == 0 && index("\n;&|()", c)) { printf "%s%c", out, 1; out = ""; continue }
+        else if (depth == 0 && index("\n;&|()", c)) {
+          printf "%s%c", out, 1; out = ""
+          if (c == ")") printf ")%c", 1
+          continue
+        }
         out = out c
       }
       printf "%s%c", out, 1
@@ -80,7 +86,7 @@ split() {
 # isolated harness, give several commands as `run.sh bash -c '...'`, not as a heredoc.
 tmpdirs='(/tmp/|/var/tmp/|[$]TMPDIR|[$][{]TMPDIR|[$][(]mktemp|headless)'
 re_dir="(DCONF_PROFILE|XDG_CONFIG_HOME)=[^[:space:]]*$tmpdirs"
-re_mem="GSETTINGS_BACKEND=memory" # isolates GSettings only, not the dconf tool
+re_mem="GSETTINGS_BACKEND=memory" # isolates GSettings only, not dconf or themes
 re_export="^[[:space:]]*${kw}export[[:space:]]"
 re_dconf="${cp}dconf[[:space:]]+(write|reset|load)"
 re_gset="${cp}gsettings[[:space:]]+(set|reset|reset-recursively)"
@@ -89,6 +95,8 @@ re_themes="${cp}(themes|theme)[[:space:]]+(apply|reset)([[:space:];&|)\"${q}]|\$
 re_apply="(^|[[:space:]/])(themes|theme)[[:space:]]+apply[[:space:]]+([^;&|)${nl}]*)"
 dir_on=0 mem_on=0
 while IFS= read -r -d $'\001' seg; do
+  # `export` ends with its subshell
+  [[ $seg == ")" ]] && { dir_on=0 mem_on=0; continue; }
   if [[ $seg =~ $re_search ]] && [[ $seg != *$nl* && $seg != *'$('* && $seg != *'`'* ]]; then
     continue
   fi
@@ -103,7 +111,7 @@ while IFS= read -r -d $'\001' seg; do
     if [ $mem = 0 ] && [[ $seg =~ $re_gset ]]; then
       block "gsettings writes touch the live session. Use GSETTINGS_BACKEND=memory, an isolated environment, or tools/headless/run.sh."
     fi
-    if [ $mem = 0 ] && [[ $seg =~ $re_themes ]] && [[ $seg != *--dry-run* ]]; then
+    if [[ $seg =~ $re_themes ]] && [[ $seg != *--dry-run* ]]; then
       block "themes apply/reset changes the live desktop. Run it only inside the isolated harness (tools/headless/run.sh) or with --dry-run."
     fi
   fi

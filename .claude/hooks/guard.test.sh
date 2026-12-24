@@ -152,6 +152,15 @@ t 0 'git grep -n "gsettings set" -- tools'
 t 0 '{ export XDG_CONFIG_HOME=/tmp/x; gsettings set a b c; }'
 t 0 $'true # pkill foo\necho ok'
 t 0 'XDG_CONFIG_HOME=$(mktemp -d) gsettings set a b c && echo $((1 + 2))'
+t 2 $'cat <<EOF\nit\'s\nEOF\ngit commit -m \'fix #12\'; pkill foo'
+t 2 $'echo $\'it\\\'s # x\'; gsettings set a b c'
+t 2 $'(export XDG_CONFIG_HOME=/tmp/x; true)\ngsettings set a b c'
+t 2 '(cd x && export XDG_CONFIG_HOME=/tmp/x && make test); themes apply macos'
+t 2 'GSETTINGS_BACKEND=memory themes apply macos'
+t 0 '(export XDG_CONFIG_HOME=/tmp/x; gsettings set a b c)'
+t 0 "if grep -q 'pkill' f; then echo y; fi"
+t 0 "! grep -rn 'pkill' ."
+t 0 "git -C x grep 'pkill'"
 # experimental themes need --yes (fixture: no bundled theme is experimental)
 fx=$(mktemp -d)
 mkdir -p "$fx/themes/glass" "$fx/themes/plain"
