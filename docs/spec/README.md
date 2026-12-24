@@ -28,7 +28,7 @@ Every feature spec has the same sections, in this order:
 | Edge cases | the awkward inputs and environments, each with the required behaviour |
 | Accessibility | keyboard, screen reader, contrast, motion |
 | Performance | the budgets that apply (see [principles](principles.md#performance-budgets)) |
-| Acceptance criteria | testable lines `AC-<feature>-NN: Given ..., When ..., Then ...`; they become headless end-to-end tests (`tools/headless/`) |
+| Acceptance criteria | testable lines `AC-<feature>-NN: Given ..., When ..., Then ...`; they become end-to-end tests in a container (`tests/e2e/`, [ADR 0007](../adr/0007-e2e-in-containers.md)) |
 | Open questions | decisions the user or the implementer still has to make |
 
 Requirement words: **must** and **must not** are binding; **should** is the default that may be

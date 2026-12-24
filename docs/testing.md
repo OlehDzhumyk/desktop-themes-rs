@@ -6,8 +6,8 @@
 | Snapshot tests of generated CSS and palettes | `crates/theme-tokens/tests` | `just test` | `ci.yml` |
 | Bridge type check and lint | `bridge/` | `just bridge` | `ci.yml` |
 | **End-to-end in GNOME Shell** | `tests/e2e/` | `just e2e` | `e2e.yml` |
-| Interactive headless shell, screenshots with your installed assets | `tools/headless/` | see CONTRIBUTING.md | `headless.yml` |
-| Performance budgets | `tools/perf/` | `tools/perf/run.sh` | `headless.yml` (manual) |
+| Interactive headless shell, screenshots with your installed assets | `tools/headless/` | see CONTRIBUTING.md | no |
+| Performance budgets | `tools/perf/` | `tools/perf/run.sh` | `headless.yml` (manual, with the `perf` input) |
 
 Never run tests against your live session: unit tests must not write dconf
 ([ADR 0005](adr/0005-headless-testing-is-isolated.md)), shell tests run in a container

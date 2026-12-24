@@ -45,7 +45,8 @@ When a feature shortcut and a system keybinding still end up on one accelerator 
 The enabled set is: (baseline extensions + extensions you enabled manually) minus extensions of all
 themes, plus `extensions.txt` of the theme providing **look**, plus the permanent
 `desk-bridge@desktop-themes-rs`, minus extensions disabled as broken. Extensions are switched
-about one second after the settings; see docs/architecture.md.
+only after the shell has handled the new settings (at most 3 s); see
+[architecture](architecture.md#applying-a-theme).
 
 ## Safety nets
 
@@ -54,6 +55,6 @@ about one second after the settings; see docs/architecture.md.
   notification is shown.
 * `themes doctor --fix` (also run by the systemd user unit after each login) disables broken
   extensions and re-enables repaired ones when the extension or the GNOME version changes.
-* GTK symlinks: files of yours that are displaced go to `backups/` and come back when the theme is
+* GTK files are copied: files of yours that are displaced go to `backups/` and come back when the theme is
   switched off. `gtk3/bookmarks` is never touched.
 * A shared lock prevents the CLI, the window and the D-Bus service from applying concurrently.

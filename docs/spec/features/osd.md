@@ -25,14 +25,16 @@ Code: `bridge/src/osd/` (`feature.ts` patch and restore, `popup.ts` drawing), se
   icon do.
 * Lock screen: the bridge declares no `session-modes`, so GNOME Shell disables it while the screen
   is locked and the stock OSD is used there; no lock-screen test exists yet.
-* KDE and wlroots (`wlr-layer-shell`) surfaces are not implemented.
+* Outside GNOME, `desk-shell` shows only the output volume and short messages of its own commands.
+  Brightness, microphone mute and keyboard backlight are missing, and the settings below have no
+  effect there.
 
 *Where it draws:* on GNOME the bridge (`desk-bridge`) draws it. It replaces and styles
 `Main.osdWindowManager` for the `windows11` and `macos` skins. `disable()` restores the stock object
-exactly (same methods, same signal connections, nothing left behind). On KDE and wlroots compositors a
-later native `wlr-layer-shell` surface may draw the same OSD
-([ADR 0011](../../adr/0011-wayland-agnostic-rust-core.md)). `deskd` owns the logic (what to show,
-level values, settings). The bridge only paints.
+exactly (same methods, same signal connections, nothing left behind). On compositors
+with `wlr-layer-shell`, `desk-shell` draws its own OSD (`crates/desk-shell/src/osd.rs`,
+[ADR 0012](../../adr/0012-wayland-layer-shell-desk-shell.md)); the volume comes from the `Mixer` of
+`deskd`.
 
 ## Reference behaviour
 

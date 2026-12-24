@@ -15,8 +15,8 @@ child process; language data from the distribution's `tesseract-langpack-*` pack
 `crates/deskd/src/ocr/`, `crates/deskd/src/engine/ocr.rs`); the bridge draws the selection, captures the
 region and copies the text (`bridge/src/ocr/`). Gaps:
 
-* **Gap:** no "Text" mode in the screenshots toolbar and no "Copy text" in the macOS thumbnail: the
-  [screenshots](screenshots.md) feature does not exist yet; only the shortcut starts OCR.
+* **Gap:** no "Text" mode in the screenshots toolbar and no "Copy text" in the macOS thumbnail
+  of the [screenshots](screenshots.md) feature; under GNOME only the shortcut starts OCR.
 * **Gap:** the region overlay is the shared region selector (`bridge/src/ui/regionOverlay.ts`), not a
   screenshots toolbar; it covers all monitors and offers pointer drag and arrow keys.
 * **Gap:** low-contrast text is not upscaled or inverted before recognition (`crates/deskd/src/ocr/mod.rs`

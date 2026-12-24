@@ -26,4 +26,4 @@ Tick what applies, write "n/a" for the rest (see AGENTS.md, "Hit every surface")
 - [ ] `tools/perf/run.sh` summary attached (only for changes to deskd, the clipboard path or the bridge)
 - [ ] no personal data (`just privacy`), no third-party or Apple/Microsoft assets; new third-party material is in `CREDITS.md`
 - [ ] every new file has an SPDX header (GPL-3.0-or-later)
-- [ ] no `HANDOFF*.md` files; agent context files did not grow (or the `agent-context-increase` label is justified)
+- [ ] no `HANDOFF*.md` files; agent context files stay within `.github/agent-context-budget.json`

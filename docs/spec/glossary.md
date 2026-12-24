@@ -36,10 +36,10 @@ unit tests, no D-Bus or GSettings inside; the service layer adapts it.
 **Feature.** A user-visible capability with a spec in `docs/spec/features/`, a page in the settings
 hub, an engine in deskd (if it has state) and a skin in each theme.
 
-**Headless test.** An end-to-end test run in the isolated headless GNOME Shell of `tools/headless/`,
+**Headless test.** An end-to-end test run in a headless GNOME Shell in a container (`tests/e2e/`),
 which never touches the real session. Acceptance criteria are written to become such tests.
 
-**Hub.** The settings window «Робочий стіл» (today «Теми»); see [settings-hub](features/settings-hub.md).
+**Hub.** The settings window «Робочий стіл» (Desktop); see [settings-hub](features/settings-hub.md).
 
 **Inheritance.** `INHERITS=<id>` in `theme.conf`: a theme takes every file it does not have from its
 parent ([theme-contract](../theme-contract.md)). Example: a snapshot with `INHERITS=macos`.

@@ -5,27 +5,14 @@ Canonical, short on purpose. Read the linked docs instead of asking for a recap.
 
 ## What this is
 
-A desktop theme and features manager (GNOME first), GPL-3.0-or-later, developed on Silverblue.
-Rust workspace: `themes-core` (library: plan, apply, dconf), `themes` (CLI plus GTK 4 / libadwaita
-window), `desk-proto`, `deskd` (session daemon), `desk-shell` (non-GNOME Wayland), `theme-tokens` (design tokens and
-generators). `bridge/` is the TypeScript GNOME Shell extension. `themes/` holds the bundled themes,
-`docs/spec/` the product specs ([README](docs/spec/README.md), [glossary](docs/spec/glossary.md)),
-`docs/adr/` the decisions. Start with [docs/architecture.md](docs/architecture.md).
+A desktop theme and features manager (GNOME first), GPL-3.0-or-later, developed on Silverblue:
+a Rust workspace, the GNOME Shell extension in `bridge/` (TypeScript) and the themes in `themes/`.
 
-## Glossary
-
-- **look, behavior, sounds, apps**: the four *modules* of a theme; each can come from a different
-  theme ("mixing"). [docs/module-system.md](docs/module-system.md)
-- **skin**: how the bridge draws its panels: `macos`, `windows11`, `default` (GSettings key `skin`).
-- **baseline**: the `dconf dump /` taken before the first apply; `themes reset` goes back to it.
-- **managed keys**: the dconf keys a theme may write; only these are touched and reverted.
-- **tokens**: `tokens.toml`, the design description a theme can use instead of hand-made CSS.
-  [docs/design-tokens.md](docs/design-tokens.md)
-- **bridge**: the shell extension `desk-bridge@desktop-themes-rs`. Thin: UI and clipboard capture only.
-- **deskd**: the Rust session daemon; owns logic and storage, talks D-Bus.
-- **INHERITS**: `INHERITS=<id>` in `theme.conf`; a child theme layers over a parent.
-- **experimental theme**: one whose `theme.conf` has `EXPERIMENTAL=true` (none is bundled now).
-  Applying it needs explicit user confirmation ([ADR 0006](docs/adr/0006-experimental-themes-need-confirmation.md)).
+- Start with [docs/architecture.md](docs/architecture.md): crates, processes, data flow.
+- Read [docs/decisions.md](docs/decisions.md) before you propose or start work: decisions of the owner.
+- Decisions on design: [docs/adr/](docs/adr/). Product specs: [docs/spec/](docs/spec/README.md).
+- Terms: [glossary](docs/spec/glossary.md). Theme modules and mixing:
+  [docs/module-system.md](docs/module-system.md).
 
 ## Ways to hurt yourself
 
@@ -40,7 +27,8 @@ generators). `bridge/` is the TypeScript GNOME Shell extension. `themes/` holds 
    address), and nothing about any private, local-only theme. Use placeholders (`/home/user`).
    `tools/privacy-check.sh` enforces generic patterns; put your own words in the untracked
    `.git/info/privacy-patterns`.
-4. **Applying an experimental theme** without the user saying yes in this conversation.
+4. **Applying an experimental theme** (`EXPERIMENTAL=true` in `theme.conf`) without the user saying
+   yes in this conversation ([ADR 0006](docs/adr/0006-experimental-themes-need-confirmation.md)).
 5. **Linking generated GTK files.** Generated `gtk.css` is *copied* into `~/.config/gtk-4.0`;
    Flatpak apps cannot read `~/.cache` ([ADR 0004](docs/adr/0004-design-tokens-generate-libadwaita-css.md)).
 6. **Installing over your working copy.** `scripts/bootstrap.sh` replaces the installed binaries;
@@ -74,8 +62,10 @@ work done, say which of these applied:
 
 - Iterate with `just check-changed` (only what you touched vs `origin/main`). CI runs the full suite;
   do not run workspace-wide builds repeatedly. `just --list` shows the rest.
-- Run builds and tests inside the Fedora toolbox (`toolbox run -c <name> ...`; the host has no
-  compiler). `Containerfile` builds a matching image ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- On Linux, run builds and tests inside the Fedora toolbox (`toolbox run -c <name> ...`).
+  `Containerfile` builds a matching image ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- MCP servers that query an outside service (context7 and the like) send your query off the
+  machine: no private data in it.
 - Test what can break: apply planning, key managing, parsers, rollback, token validation. Skip tests
   for what types already guarantee, copy text, and wiring.
 - Extend an existing test or table before adding a new one. Test at the lowest layer that fails
@@ -97,11 +87,6 @@ work done, say which of these applied:
 - Never commit `HANDOFF*.md`.
 - PR description follows `.github/PULL_REQUEST_TEMPLATE.md` (surface checklist plus proof: test,
   before/after screenshot, or headless transcript).
-- `AGENTS.md`, `CLAUDE.md` and `.claude/**/*.md` have a size budget (`.github/agent-context-budget.json`).
-  Cut text before adding; growth needs the `agent-context-increase` label.
-
-## Optional tools
-
-`just`, `cargo-nextest`, `ast-grep` (`tools/install-dev-tools.sh`), `gitleaks`, `typos`,
-`cargo-machete`, `zizmor`. Opt-in MCP servers that help navigation (not configured here, no keys
-needed locally): Serena (symbol navigation), context7 (library docs; queries leave the machine).
+- `AGENTS.md`, `CLAUDE.md` and `.claude/**/*.md` have a size budget. CI fails when their total is above
+  the number in `.github/agent-context-budget.json` on the base branch. Cut text before adding. The
+  check accepts growth with the PR label `agent-context-increase`, but the repository has no such label.

@@ -3,7 +3,7 @@
 ## Summary
 
 One window for everything desktop-themes-rs does: theme switching and mixing, every feature's settings, appearance, language, credits and the
-doctor. Today it is the window «Теми» with pages for themes, mixing, «Функції» (feature settings) and credits. The hub is the **only** place that
+doctor. The hub is the **only** place that
 holds settings (principle 1); its pages are built from the **settings registry**, so a new setting appears in the schema, the window, the docs and
 `gsettings` at once.
 
