@@ -29,11 +29,11 @@ block() { printf 'BLOCKED by .claude/hooks/guard.sh: %s\n' "$1" >&2; exit 2; }
 
 # A command word: after start, a new line, a separator, an opening quote or $(; then optional shell
 # keywords, sudo/env/VAR=x and a directory path. Text that looks like a command at such a place (a
-# heredoc line, a quoted string) is blocked too.
+# heredoc line, a quoted string) is blocked too: pass such text with a file (`git commit -F`).
 q="'"
 nl=$'\n'
 kw='((then|do|else|elif|if|while|nohup|xargs|[{]|!|timeout([[:space:]]+-[a-zA-Z]+[[:space:]]+[^[:space:]]+)*[[:space:]]+[^[:space:]]+)[[:space:]]+)*'
-val="(\"[^\"]*\"|${q}[^${q}]*${q}|[^[:space:]\"${q}]*)"
+val="(\"[^\"]*\"|${q}[^${q}]*${q}|[^[:space:]\"${q}])*"
 sep="(^|[${nl};&|(\`\"${q}]|[\$][(])[[:space:]]*"
 pre="${kw}((sudo|env|command|exec|time)([[:space:]]+-u[[:space:]]+[^[:space:]]+|[[:space:]]+-[a-zA-Z]+)*[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=${val}[[:space:]]+)*${kw}([^[:space:];&|\"${q}]*/)?"
 cp="$sep$pre"
@@ -44,9 +44,12 @@ joined=${cmd//\\$'\n'/ }
 re_kill="${cp}(pkill|killall)([[:space:];&|)\"${q}]|\$)"
 re_pgrep_pipe='pgrep[^|]*[|][^|]*kill'
 re_kill_subst='kill[[:space:]][^|;]*[$][(][[:space:]]*pgrep'
-if [[ $joined =~ $re_kill ]] || [[ $joined =~ $re_pgrep_pipe ]] || [[ $joined =~ $re_kill_subst ]]; then
-  block "never kill by pattern (pkill, killall, pgrep|kill). Kill only a PID you spawned and recorded."
+kill_msg="never kill by pattern (pkill, killall, pgrep|kill). Kill only a PID you spawned and recorded."
+if [[ $joined =~ $re_pgrep_pipe ]] || [[ $joined =~ $re_kill_subst ]]; then
+  block "$kill_msg"
 fi
+# a search for the words is not a command (one line, nothing substituted)
+re_search="^[[:space:]]*(grep|rg|git[[:space:]]+grep|command[[:space:]]+-[vV])[[:space:]]"
 
 # One command per record: split at new lines, ; & | that are outside quotes and ( ).
 split() {
@@ -59,9 +62,13 @@ split() {
         if (c == "\\" && quote != q) { out = out c substr(text, ++i, 1); continue }
         if (quote != "") { if (c == quote) quote = "" }
         else if (c == q || c == "\"") quote = c
-        else if (c == "(") depth++
+        else if (c == "#" && (i == 1 || index(" \t\n;&|(", substr(text, i - 1, 1)))) {
+          while (i < length(text) && substr(text, i + 1, 1) != "\n") i++
+          continue
+        }
+        else if (c == "(" && (depth > 0 || substr(text, i - 1, 1) == "$")) depth++
         else if (c == ")" && depth > 0) depth--
-        else if (depth == 0 && index("\n;&|", c)) { printf "%s%c", out, 1; out = ""; continue }
+        else if (depth == 0 && index("\n;&|()", c)) { printf "%s%c", out, 1; out = ""; continue }
         out = out c
       }
       printf "%s%c", out, 1
@@ -69,41 +76,55 @@ split() {
 }
 
 # 2. live session writes and experimental themes (ADR 0006), checked for each command. An isolation
-# marker covers its own command; only `export` carries it to the commands after it.
+# marker covers its own command; only `export` carries it to the commands after it. In the
+# isolated harness, give several commands as `run.sh bash -c '...'`, not as a heredoc.
 tmpdirs='(/tmp/|/var/tmp/|[$]TMPDIR|[$][{]TMPDIR|[$][(]mktemp|headless)'
-re_iso="(DCONF_PROFILE|XDG_CONFIG_HOME)=[^[:space:]]*$tmpdirs|GSETTINGS_BACKEND=memory"
-re_export="^[[:space:]]*export[[:space:]].*($re_iso)"
+re_dir="(DCONF_PROFILE|XDG_CONFIG_HOME)=[^[:space:]]*$tmpdirs"
+re_mem="GSETTINGS_BACKEND=memory" # isolates GSettings only, not the dconf tool
+re_export="^[[:space:]]*${kw}export[[:space:]]"
 re_dconf="${cp}dconf[[:space:]]+(write|reset|load)"
 re_gset="${cp}gsettings[[:space:]]+(set|reset|reset-recursively)"
 re_themes="${cp}(themes|theme)[[:space:]]+(apply|reset)([[:space:];&|)\"${q}]|\$)"
 # not tied to command position: also catches `tools/headless/run.sh themes apply ...`
-re_apply="(^|[[:space:]/])(themes|theme)[[:space:]]+apply[[:space:]]+([^;&|${nl}]*)"
-exported=0
+re_apply="(^|[[:space:]/])(themes|theme)[[:space:]]+apply[[:space:]]+([^;&|)${nl}]*)"
+dir_on=0 mem_on=0
 while IFS= read -r -d $'\001' seg; do
-  if [ $exported = 0 ] && [[ $seg != *tools/headless/run.sh* ]] && ! [[ $seg =~ $re_iso ]]; then
+  if [[ $seg =~ $re_search ]] && [[ $seg != *$nl* && $seg != *'$('* && $seg != *'`'* ]]; then
+    continue
+  fi
+  [[ $seg =~ $re_kill ]] && block "$kill_msg"
+  dir=$dir_on mem=$mem_on
+  [[ $seg =~ $re_dir || $seg == *tools/headless/run.sh* ]] && dir=1
+  [[ $seg =~ $re_mem ]] && mem=1
+  if [ $dir = 0 ]; then
     if [[ $seg =~ $re_dconf ]]; then
       block "dconf writes touch the live session. Prefix with an isolated DCONF_PROFILE/XDG_CONFIG_HOME in a temp dir, or use tools/headless/run.sh."
     fi
-    if [[ $seg =~ $re_gset ]]; then
+    if [ $mem = 0 ] && [[ $seg =~ $re_gset ]]; then
       block "gsettings writes touch the live session. Use GSETTINGS_BACKEND=memory, an isolated environment, or tools/headless/run.sh."
     fi
-    if [[ $seg =~ $re_themes ]] && [[ $seg != *--dry-run* ]]; then
+    if [ $mem = 0 ] && [[ $seg =~ $re_themes ]] && [[ $seg != *--dry-run* ]]; then
       block "themes apply/reset changes the live desktop. Run it only inside the isolated harness (tools/headless/run.sh) or with --dry-run."
     fi
   fi
-  [[ $seg =~ $re_export ]] && exported=1
-  if [[ $seg =~ $re_apply ]]; then
-    args=${BASH_REMATCH[3]}
+  if [[ $seg =~ $re_export ]]; then
+    [[ $seg =~ $re_dir ]] && dir_on=1
+    [[ $seg =~ $re_mem ]] && mem_on=1
+  fi
+  rest=$seg
+  while [[ $rest =~ $re_apply ]]; do
+    match=${BASH_REMATCH[0]} args=${BASH_REMATCH[3]}
+    rest=${rest#*"$match"}
     yes=0 id=""
     for w in $args; do
-      w=${w//[\"\'\)]/}
+      w=${w//[\"\']/}
       case "$w" in --yes|-y) yes=1 ;; -*) ;; *) [ -z "$id" ] && id=$w ;; esac
     done
     conf="${CLAUDE_PROJECT_DIR:-$PWD}/themes/$id/theme.conf"
-    if [ -n "$id" ] && [ "$yes" = 0 ] && [ -f "$conf" ] && grep -qiE '^EXPERIMENTAL=true|ЕКСПЕРИМЕНТАЛЬН|експериментальн' "$conf"; then
+    if [ -n "$id" ] && [ "$yes" = 0 ] && [ -f "$conf" ] && grep -qiE "^[[:space:]]*EXPERIMENTAL=[[:space:]]*[\"']?(true|yes|1)|ЕКСПЕРИМЕНТАЛЬН|експериментальн" "$conf"; then
       block "theme '$id' is EXPERIMENTAL (ADR 0006). Ask the user first, and only then add --yes."
     fi
-  fi
+  done
 done < <(split "$joined")
 
 # 3. git push and owner-only gh actions. Every line and every command of a list is checked alone,

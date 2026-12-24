@@ -134,16 +134,36 @@ t 0 $'true\nthemes apply macos --dry-run'
 t 0 $'git status\ngrep -rn pkill scripts'
 t 0 $'cargo build\ngsettings get a b\ndconf read /a/b'
 t 0 'echo themes; cargo test -p themes'
+# from review: quoted parts in an assignment, subshells, comments, searches, dconf
+t 2 'PATH="$PWD/bin":$PATH pkill foo'
+t 2 'PATH="$PWD/bin":$PATH dconf write /a/b 1'
+t 2 'PATH="$PWD/bin":$PATH themes apply macos'
+t 2 '(XDG_CONFIG_HOME=/tmp/x true; gsettings set a b c)'
+t 2 $'tools/headless/run.sh true # don\'t worry\ngsettings set a b c'
+t 2 'GSETTINGS_BACKEND=memory dconf write /a/b 1'
+t 2 'grep x f; pkill foo'
+t 2 'grep x "$(pkill foo)"'
+t 2 $'grep x <<EOF\nit\'s\nEOF\npkill foo'
+t 0 "grep -rn 'pkill' ."
+t 0 'grep -rnE "pkill|killall" scripts'
+t 0 "rg -n 'themes reset' docs"
+t 0 'command -v pkill'
+t 0 'git grep -n "gsettings set" -- tools'
+t 0 '{ export XDG_CONFIG_HOME=/tmp/x; gsettings set a b c; }'
+t 0 $'true # pkill foo\necho ok'
+t 0 'XDG_CONFIG_HOME=$(mktemp -d) gsettings set a b c && echo $((1 + 2))'
 # experimental themes need --yes (fixture: no bundled theme is experimental)
 fx=$(mktemp -d)
 mkdir -p "$fx/themes/glass" "$fx/themes/plain"
-echo 'EXPERIMENTAL=true' >"$fx/themes/glass/theme.conf"
+echo 'EXPERIMENTAL="yes"' >"$fx/themes/glass/theme.conf"
 echo 'EXPERIMENTAL=false' >"$fx/themes/plain/theme.conf"
 project=$CLAUDE_PROJECT_DIR
 export CLAUDE_PROJECT_DIR=$fx
 t 2 'tools/headless/run.sh themes apply glass'
 t 2 $'tools/headless/run.sh themes apply glass\necho --yes'
 t 2 $'tools/headless/run.sh themes apply plain\ntools/headless/run.sh themes apply glass'
+t 2 '(tools/headless/run.sh themes apply plain; tools/headless/run.sh themes apply glass)'
+t 2 'x=$(tools/headless/run.sh themes apply plain; tools/headless/run.sh themes apply glass)'
 t 0 'tools/headless/run.sh themes apply glass --yes'
 t 0 'tools/headless/run.sh themes apply plain'
 export CLAUDE_PROJECT_DIR=$project
