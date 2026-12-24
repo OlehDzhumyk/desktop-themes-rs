@@ -44,5 +44,5 @@ jobs:
             echo "Growth of $((measured - budget)) bytes accepted by the agent-context-increase label."
             exit 0
           fi
-          echo "::error file=$BUDGET::Agent context grew by $((measured - budget)) bytes over the budget. Cut text, or ask a maintainer for the agent-context-increase label (and update $BUDGET to $measured)."
+          echo "::error file=$BUDGET::Agent context grew by $((measured - budget)) bytes over the budget. Cut text, or ask the maintainer to accept $measured bytes."
           exit 1
